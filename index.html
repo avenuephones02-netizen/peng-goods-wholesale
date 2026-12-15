@@ -328,7 +328,12 @@ body.dark #inventory .table .editBtn{background:#1c2c44;color:#f0dfbd;border-col
   <section id="supplies" class="page hidden">
     <div class="toolbar">
       <input class="input" id="supplySearch" placeholder="Search supply ID or customer...">
-      <div><button class="btn" id="openAddSupply">+ New Supply Order</button></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <label class="scan-help" for="weeklyReportDate">Choose a date in the week:</label>
+        <input class="input" id="weeklyReportDate" type="date" style="max-width:170px">
+        <button class="btn secondary" id="downloadWeeklySales">Download Weekly Excel</button>
+        <button class="btn" id="openAddSupply">+ New Supply Order</button>
+      </div>
     </div>
     <div class="tablewrap"><table class="table"><thead><tr><th>Supply ID</th><th>Customer</th><th>Date</th><th>Due Date</th><th>IMEI(s)</th><th>Total</th><th>Paid</th><th>Balance</th><th>Status</th><th>Action</th><th>Action</th></tr></thead><tbody id="supplyBody"></tbody></table></div>
   </section>
@@ -473,6 +478,7 @@ body.dark #inventory .table .editBtn{background:#1c2c44;color:#f0dfbd;border-col
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="./supabase-config.js"></script>
 <script>
 /* Load the existing browser-safe Supabase configuration. */
@@ -956,6 +962,64 @@ $('saveAssoc').onclick = () => {
   logAction(`Assigned IMEI ${imeiVal} to associate ${name}`); render(); closeModal();
   $('fAssocName').value = '';
 };
+
+/* Weekly sales Excel export */
+function downloadWeeklySalesExcel() {
+  if (!window.XLSX) {
+    alert('Excel export could not load. Please refresh PGW and try again.');
+    return;
+  }
+  const chosen = $('weeklyReportDate').value || today();
+  const selectedDate = new Date(chosen + 'T12:00:00');
+  const day = (selectedDate.getDay() + 6) % 7;
+  const monday = new Date(selectedDate);
+  monday.setDate(selectedDate.getDate() - day);
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+  const iso = d => [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
+  const start = iso(monday), end = iso(sunday);
+  const rows = state.supplies.filter(s => s.date >= start && s.date <= end)
+    .sort((a,b) => String(a.date).localeCompare(String(b.date)));
+  const details = rows.map(s => {
+    const phone = state.phones.find(p => p.imei === s.imei) || {};
+    const customer = state.customers.find(c => c.name === s.customer) || {};
+    const total = Number(s.total || 0), paid = Number(s.paid || 0);
+    return {
+      'Supply Date': s.date || '',
+      'Supply ID': s.id || '',
+      'Customer Name': s.customer || '',
+      'Customer Phone': customer.phone || '',
+      'Customer Location': customer.location || '',
+      'IMEI': s.imei || '',
+      'Phone Model': phone.model || '',
+      'Colour': phone.colour || '',
+      'Capacity': phone.capacity || '',
+      'Condition': phone.condition || '',
+      'Selling Price (GH₵)': total,
+      'Amount Paid (GH₵)': paid,
+      'Outstanding Balance (GH₵)': Math.max(0, total-paid),
+      'Payment Due Date': s.due || ''
+    };
+  });
+  const sum = key => rows.reduce((acc,s) => acc + Number(s[key] || 0), 0);
+  const summary = [
+    ['PENG GOODS WHOLESALE — WEEKLY SALES REPORT'],
+    ['Week Starting', start],
+    ['Week Ending', end],
+    ['Number of Supply Orders', rows.length],
+    ['Total Sales (GH₵)', sum('total')],
+    ['Total Amount Received (GH₵)', sum('paid')],
+    ['Total Outstanding (GH₵)', rows.reduce((acc,s)=>acc+Math.max(0,Number(s.total||0)-Number(s.paid||0)),0)]
+  ];
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(summary);
+  XLSX.utils.book_append_sheet(wb, ws, 'Weekly Summary');
+  const salesWs = XLSX.utils.json_to_sheet(details.length ? details : [{'Message':'No supply orders recorded for this week.'}]);
+  XLSX.utils.book_append_sheet(wb, salesWs, 'Sales Details');
+  XLSX.writeFile(wb, 'PGW_Weekly_Sales_' + start + '_to_' + end + '.xlsx');
+}
+$('weeklyReportDate').value = today();
+$('downloadWeeklySales').onclick = downloadWeeklySalesExcel;
 
 /* Live search */
 [
