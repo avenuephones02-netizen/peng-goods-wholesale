@@ -506,9 +506,14 @@ body.dark #inventory .table .editBtn{background:#1c2c44;color:#f0dfbd;border-col
     show('Connecting securely…');
     try {
       const client = window.supabase.createClient(window.PGW_SUPABASE_URL, window.PGW_SUPABASE_PUBLISHABLE_KEY);
-      const result = await client.auth.signInWithPassword({ email: email, password: password });
-      if (result.error) { show(result.error.message); return; }
-      show('Signed in. Opening your PGW account…');
+      const signInRequest = client.auth.signInWithPassword({ email: email, password: password });
+      const timeoutRequest = new Promise(function (_, reject) {
+        window.setTimeout(function () { reject(new Error('The sign-in server is taking too long to respond. Check your internet connection and try again.')); }, 20000);
+      });
+      const result = await Promise.race([signInRequest, timeoutRequest]);
+      if (result.error) { show('Sign-in failed: ' + result.error.message); return; }
+      if (!result.data || !result.data.session) { show('The server did not return an active session. Please check your account and try again.'); return; }
+      show('Sign-in successful. Opening your PGW account…');
       window.location.reload();
     } catch (error) {
       show('Sign-in failed: ' + (error && error.message ? error.message : 'Check your internet connection and try again.'));
