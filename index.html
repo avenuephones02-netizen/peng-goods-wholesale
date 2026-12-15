@@ -6,85 +6,116 @@
 <meta name="theme-color" content="#111827">
 <title>Peng Goods Wholesale — Inventory & Supplies</title>
 <style>
-:root{--bg:#f5f7fb;--card:#fff;--text:#111827;--muted:#6b7280;--line:#e5e7eb;--accent:#111827;--good:#047857;--warn:#b45309;--bad:#b91c1c}
-body.dark{--bg:#0f172a;--card:#1e293b;--text:#f8fafc;--muted:#94a3b8;--line:#334155;--accent:#38bdf8}
-*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--text);transition:background .2s,color .2s}
 
-/* Login Screen Styles */
-.login-screen{position:fixed;inset:0;background:#111827;z-index:999;display:flex;align-items:center;justify-content:center;padding:20px}
-.login-box{background:#fff;border-radius:16px;max-width:380px;width:100%;padding:32px;box-shadow:0 20px 25px -5px rgba(0,0,0,0.3);color:#111827}
-.login-box h2{margin:0 0 4px;font-size:22px;text-align:center}
-.login-box p{margin:0 0 20px;font-size:13px;color:var(--muted);text-align:center}
+:root{
+  --bg:#f4f6fa;--card:#ffffff;--text:#172033;--muted:#748096;--line:#e5eaf1;
+  --accent:#17243b;--accent-2:#c5a46d;--good:#087e65;--warn:#b7791f;--bad:#c2414b;
+  --shadow:0 8px 24px rgba(21,35,58,.055);--sidebar:#101b2d;--sidebar-muted:#b7c2d2;
+}
+body.dark{
+  --bg:#0d1524;--card:#162236;--text:#edf2f8;--muted:#9eabc0;--line:#293950;
+  --accent:#d0ad72;--accent-2:#d0ad72;--good:#34d399;--warn:#fbbf24;--bad:#fb7185;
+  --shadow:0 8px 24px rgba(0,0,0,.18);--sidebar:#09111f;--sidebar-muted:#b7c2d2;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);transition:background .2s,color .2s}
+button,input,select{font:inherit}
+.login-screen{position:fixed;inset:0;background:linear-gradient(135deg,#101b2d 0%,#1c2d48 58%,#8d744e 140%);z-index:999;display:flex;align-items:center;justify-content:center;padding:20px}
+.login-box{background:#fff;border:1px solid rgba(255,255,255,.4);border-radius:22px;max-width:410px;width:100%;padding:34px;box-shadow:0 28px 70px rgba(0,0,0,.28);color:#172033}
+.login-box h2{margin:0 0 6px;font-size:24px;letter-spacing:-.6px;text-align:center}
+.login-box p{margin:0 0 22px;font-size:13px;color:#748096;text-align:center}
 .login-form{display:flex;flex-direction:column;gap:12px}
-
 .app{display:flex;min-height:100vh}
-.side{width:250px;background:#111827;color:#fff;padding:22px 16px;position:fixed;inset:0 auto 0 0;z-index:10}
-.brand{font-size:20px;font-weight:800;margin:4px 8px 24px}
-.brand small{display:block;font-size:11px;color:#9ca3af;font-weight:500;margin-top:4px}
-.nav button{width:100%;border:0;background:transparent;color:#d1d5db;text-align:left;padding:12px 12px;border-radius:99px;margin:2px 0;cursor:pointer;font:inherit;transition:all .2s}
-.nav button:hover,.nav button.active{background:#374151;color:#fff;font-weight:600}
-.main{margin-left:250px;width:calc(100% - 250px);padding:24px}
-.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}
-.top h1{margin:0;font-size:26px}
-.user{font-size:13px;color:var(--muted)}
-.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:17px;box-shadow:0 1px 3px rgba(0,0,0,0.05)}
-.metric{font-size:26px;font-weight:800;margin-top:8px}
-.label{font-size:12px;color:var(--muted)}
-.section{margin-top:20px}
-.section h2{font-size:17px;margin:0 0 12px}
-.tablewrap{overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.side{width:264px;background:var(--sidebar);color:#fff;padding:26px 16px;position:fixed;inset:0 auto 0 0;z-index:10;overflow-y:auto;box-shadow:8px 0 28px rgba(10,20,36,.08)}
+.brand{font-size:20px;line-height:1.25;font-weight:800;letter-spacing:-.45px;margin:3px 10px 30px;position:relative;padding:0 0 0 45px;min-height:42px}
+.brand:before{content:"PGW";position:absolute;left:0;top:0;width:36px;height:36px;border-radius:11px;background:linear-gradient(145deg,#e0c38e,#a88651);color:#132039;display:grid;place-items:center;font-size:11px;font-weight:900;letter-spacing:.4px}
+.brand small{display:block;font-size:11px;color:#9eacc0;font-weight:500;margin-top:7px;letter-spacing:.15px}
+.nav{display:flex;flex-direction:column;gap:5px}
+.nav button{width:100%;border:1px solid transparent;background:transparent;color:var(--sidebar-muted);text-align:left;padding:12px 13px;border-radius:12px;margin:0;cursor:pointer;font:inherit;font-size:13px;font-weight:550;transition:all .18s;display:flex;align-items:center;gap:12px}
+.nav button:before{width:18px;display:inline-grid;place-items:center;font-size:15px;opacity:.9}
+.nav button[data-page="dashboard"]:before{content:"▦"}
+.nav button[data-page="inventory"]:before{content:"▣"}
+.nav button[data-page="supplies"]:before{content:"⇧"}
+.nav button[data-page="customers"]:before{content:"♙"}
+.nav button[data-page="returns"]:before{content:"↺"}
+.nav button[data-page="suppliers"]:before{content:"▤"}
+.nav button[data-page="expenses"]:before{content:"₵"}
+.nav button[data-page="associates"]:before{content:"♧"}
+.nav button[data-page="users"]:before{content:"♙"}
+.nav button[data-page="activity"]:before{content:"◷"}
+.nav button:hover{background:rgba(255,255,255,.075);color:#fff}
+.nav button.active{background:linear-gradient(100deg,rgba(201,169,116,.22),rgba(201,169,116,.08));border-color:rgba(201,169,116,.28);color:#f6e8ce;font-weight:700;box-shadow:inset 3px 0 #c5a46d}
+.main{margin-left:264px;width:calc(100% - 264px);padding:30px 32px 42px;max-width:1800px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px;gap:16px}
+.top h1{margin:0;font-size:29px;letter-spacing:-.8px;font-weight:800}
+.user{font-size:12px;color:var(--muted);margin-top:5px}
+.top>div:last-child{display:flex;align-items:center;gap:8px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:19px 20px;box-shadow:var(--shadow);min-width:0;transition:transform .18s,box-shadow .18s}
+#dashboard>.grid:first-child .card:hover{transform:translateY(-2px);box-shadow:0 13px 30px rgba(21,35,58,.09)}
+.metric{font-size:clamp(21px,1.7vw,27px);font-weight:800;letter-spacing:-.7px;margin-top:10px;overflow-wrap:anywhere}
+.label{font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.12px}
+.section{margin-top:26px}
+.section h2{font-size:16px;margin:0 0 14px;font-weight:750;letter-spacing:-.2px}
+.section .grid .card{padding:17px 19px}
+.tablewrap{overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
 .table{width:100%;border-collapse:collapse;min-width:720px}
-.table th,.table td{padding:12px 14px;border-bottom:1px solid var(--line);text-align:left;font-size:13px}
-.table th{color:var(--muted);font-weight:600;background:rgba(0,0,0,0.02)}
-.pill{display:inline-block;padding:4px 8px;border-radius:999px;font-size:11px;font-weight:700}
-.green{background:#d1fae5;color:#065f46}
-.yellow{background:#fef3c7;color:#92400e}
-.red{background:#fee2e2;color:#991b1b}
-.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center;justify-content:space-between}
-.input,.select,.btn{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:9px;padding:10px 12px;font:inherit}
+.table th,.table td{padding:13px 15px;border-bottom:1px solid var(--line);text-align:left;font-size:12px;white-space:nowrap}
+.table th{color:var(--muted);font-weight:700;background:rgba(120,135,160,.065);font-size:11px;text-transform:uppercase;letter-spacing:.45px}
+.table tbody tr:hover{background:rgba(120,135,160,.045)}
+.pill{display:inline-block;padding:5px 9px;border-radius:999px;font-size:10px;font-weight:750;letter-spacing:.15px}
+.green{background:#d9f4e9;color:#08634f}.yellow{background:#fff0cf;color:#875b13}.red{background:#ffe1e3;color:#a52c38}
+body.dark .green{background:#123c35;color:#7ee2c2}body.dark .yellow{background:#463719;color:#f5cf78}body.dark .red{background:#48252e;color:#ff9ba8}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:15px;align-items:center;justify-content:space-between}
+.input,.select,.btn{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:11px;padding:10px 13px;font:inherit;font-size:13px;transition:border-color .18s,box-shadow .18s,background .18s}
+.input:focus,.select:focus{outline:none;border-color:#c5a46d;box-shadow:0 0 0 3px rgba(197,164,109,.16)}
 .input{min-width:220px}
-.btn{cursor:pointer;background:#111827;color:#fff;border-color:#111827;font-weight:600}
-body.dark .btn{background:#38bdf8;color:#0f172a;border-color:#38bdf8}
-.btn.secondary{background:var(--card);color:var(--text);border-color:var(--line)}
+.btn{cursor:pointer;background:#17243b;color:#fff;border-color:#17243b;font-weight:700;box-shadow:0 3px 8px rgba(23,36,59,.12)}
+.btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.btn.secondary{background:var(--card);color:var(--text);border-color:var(--line);box-shadow:none}
+body.dark .btn{background:#c5a46d;color:#142039;border-color:#c5a46d}
+body.dark .btn.secondary{background:var(--card);color:var(--text);border-color:var(--line)}
 .hidden{display:none !important}
 .empty{padding:35px;text-align:center;color:var(--muted)}
-.modal{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;padding:20px;z-index:99}
+.modal{position:fixed;inset:0;background:rgba(8,15,28,.62);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:20px;z-index:99}
 .modal.open{display:flex}
-.modalbox{background:var(--card);border:1px solid var(--line);border-radius:16px;max-width:620px;width:100%;padding:22px;max-height:90vh;overflow-y:auto;color:var(--text)}
-.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.formgrid label{font-size:12px;color:var(--muted)}
-.formgrid input,.formgrid select{width:100%;margin-top:5px}
-.actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
-
+.modalbox{background:var(--card);border:1px solid var(--line);border-radius:20px;max-width:620px;width:100%;padding:24px;max-height:90vh;overflow-y:auto;color:var(--text);box-shadow:0 24px 70px rgba(0,0,0,.25)}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.formgrid label{font-size:12px;color:var(--muted);font-weight:600}
+.formgrid input,.formgrid select{width:100%;margin-top:6px}
+.actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+@media(max-width:1150px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.main{padding:24px}}
 @media(max-width:900px){
-  .side{width:72px;padding:18px 8px}
-  .brand{font-size:0;text-align:center}
-  .brand:before{content:"PGW";font-size:18px}
+  .side{width:76px;padding:20px 9px}
+  .brand{font-size:0;text-align:center;margin:3px 0 25px;padding:43px 0 0;min-height:70px}
+  .brand:before{left:50%;transform:translateX(-50%)}
   .brand small{display:none}
-  .nav button{font-size:0;text-align:center}
-  .nav button:before{content:"•";font-size:20px}
-  .main{margin-left:72px;width:calc(100% - 72px)}
-  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .nav button{font-size:0;justify-content:center;padding:12px 5px}
+  .nav button:before{font-size:18px;width:auto}
+  .main{margin-left:76px;width:calc(100% - 76px)}
 }
 @media(max-width:560px){
-  .side{width:60px}
-  .main{margin-left:60px;width:calc(100% - 60px)}
-  .top{gap:10px;align-items:flex-start}
-  .top>div:last-child{display:flex;gap:5px}
-  .top .btn{padding:8px 9px;font-size:12px}
+  .side{width:62px;padding:15px 6px}
+  .main{margin-left:62px;width:calc(100% - 62px);padding:16px 12px 28px}
+  .top{gap:9px;align-items:flex-start;margin-bottom:18px}
+  .top h1{font-size:22px}
+  .top>div:last-child{gap:5px}
+  .top .btn{padding:8px 9px;font-size:11px}
+  .grid{grid-template-columns:1fr 1fr;gap:9px}
+  .card{padding:13px 12px;border-radius:13px}
+  .metric{font-size:19px;margin-top:8px}
+  .label{font-size:10px}
+  .section{margin-top:20px}
+  .section .grid .card{padding:13px 12px}
   .toolbar{align-items:stretch}
   .toolbar>.input{width:100%;min-width:0}
   .toolbar>div{width:100%}
   .toolbar>div .btn{width:100%}
-}
-@media(max-width:560px){
-  .main{padding:14px}
-  .grid{grid-template-columns:1fr 1fr}
-  .top h1{font-size:21px}
   .formgrid{grid-template-columns:1fr}
-  .input{min-width:160px}
+  .input{min-width:150px}
+  .login-box{padding:26px 22px}
 }
+
 </style>
 </head>
 <body>
@@ -141,7 +172,6 @@ body.dark .btn{background:#38bdf8;color:#0f172a;border-color:#38bdf8}
       <div class="card"><div class="label">Overdue amount</div><div class="metric" id="mOverdue">GH₵0</div></div>
       <div class="card owner-only"><div class="label">Repair expenses</div><div class="metric" id="mRepair">GH₵0</div></div>
       <div class="card owner-only"><div class="label">Misc. expenses</div><div class="metric" id="mMisc">GH₵0</div></div>
-      <div class="card owner-only"><div class="label">Net Profit / Loss</div><div class="metric" id="mProfit">GH₵0</div></div>
     </div>
     <div class="section"><h2>Today's Summary</h2><div class="grid">
       <div class="card"><div class="label">Supplies today</div><div class="metric" id="todaySupplies">0</div></div>
@@ -458,13 +488,6 @@ function render(filter={}) {
   const totalRepairs = state.returns.reduce((a,r) => a + Number(r.cost || 0), 0);
   const totalMiscExp = state.expenses.reduce((a,e) => a + Number(e.amount || 0), 0);
 
-  // Profit is based on completed/supplied orders, not every phone sitting in stock.
-  const soldPhoneCost = state.supplies.reduce((sum, s) => {
-    const phone = state.phones.find(p => p.imei === s.imei);
-    return sum + Number(phone?.cost || 0);
-  }, 0);
-  const profit = totalVal - soldPhoneCost - totalRepairs - totalMiscExp;
-
   $('mStock').textContent = stock;
   $('mSupplied').textContent = supplied;
   $('mSupplyValue').textContent = money(totalVal);
@@ -472,7 +495,6 @@ function render(filter={}) {
   $('mOverdue').textContent = money(overdueVal);
   $('mRepair').textContent = money(totalRepairs);
   $('mMisc').textContent = money(totalMiscExp);
-  $('mProfit').textContent = money(profit);
   $('todaySupplies').textContent = state.supplies.filter(s => s.date === today()).length;
   $('todayPayments').textContent = money(state.supplies.filter(s => s.date === today()).reduce((a,s) => a + Number(s.paid || 0), 0));
   $('todayPhones').textContent = state.phones.filter(p => p.date === today()).length;
