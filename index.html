@@ -329,9 +329,9 @@ body.dark #inventory .table .editBtn{background:#1c2c44;color:#f0dfbd;border-col
     <div class="toolbar">
       <input class="input" id="supplySearch" placeholder="Search supply ID or customer...">
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-        <label class="scan-help" for="weeklyReportDate">Choose a date in the week:</label>
-        <input class="input" id="weeklyReportDate" type="date" style="max-width:170px">
-        <button class="btn secondary" id="downloadWeeklySales">Download Weekly Excel</button>
+        <select class="input select" id="reportPeriod" style="max-width:130px"><option value="daily">Daily PDF</option><option value="weekly" selected>Weekly PDF</option></select>
+        <input class="input" id="reportDate" type="date" style="max-width:170px" aria-label="Choose report date">
+        <button class="btn secondary" id="downloadActivityPdf">Download PDF Report</button>
         <button class="btn" id="openAddSupply">+ New Supply Order</button>
       </div>
     </div>
@@ -478,7 +478,8 @@ body.dark #inventory .table .editBtn{background:#1c2c44;color:#f0dfbd;border-col
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"></script>
 <script src="./supabase-config.js"></script>
 <script>
 /* Load the existing browser-safe Supabase configuration. */
@@ -963,63 +964,80 @@ $('saveAssoc').onclick = () => {
   $('fAssocName').value = '';
 };
 
-/* Weekly sales Excel export */
-function downloadWeeklySalesExcel() {
-  if (!window.XLSX) {
-    alert('Excel export could not load. Please refresh PGW and try again.');
+/* PGW daily and weekly PDF activity report */
+function downloadActivityPdf() {
+  const { jsPDF } = window.jspdf || {};
+  if (!jsPDF) {
+    alert('PDF report tools could not load. Please refresh PGW and try again.');
     return;
   }
-  const chosen = $('weeklyReportDate').value || today();
-  const selectedDate = new Date(chosen + 'T12:00:00');
-  const day = (selectedDate.getDay() + 6) % 7;
-  const monday = new Date(selectedDate);
-  monday.setDate(selectedDate.getDate() - day);
+  const chosen = $('reportDate').value || today();
+  const period = $('reportPeriod').value;
+  const dateObj = new Date(chosen + 'T12:00:00');
+  const dayOffset = (dateObj.getDay() + 6) % 7;
+  const monday = new Date(dateObj);
+  monday.setDate(dateObj.getDate() - dayOffset);
   const sunday = new Date(monday);
   sunday.setDate(monday.getDate() + 6);
   const iso = d => [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
-  const start = iso(monday), end = iso(sunday);
-  const rows = state.supplies.filter(s => s.date >= start && s.date <= end)
-    .sort((a,b) => String(a.date).localeCompare(String(b.date)));
-  const details = rows.map(s => {
-    const phone = state.phones.find(p => p.imei === s.imei) || {};
-    const customer = state.customers.find(c => c.name === s.customer) || {};
-    const total = Number(s.total || 0), paid = Number(s.paid || 0);
-    return {
-      'Supply Date': s.date || '',
-      'Supply ID': s.id || '',
-      'Customer Name': s.customer || '',
-      'Customer Phone': customer.phone || '',
-      'Customer Location': customer.location || '',
-      'IMEI': s.imei || '',
-      'Phone Model': phone.model || '',
-      'Colour': phone.colour || '',
-      'Capacity': phone.capacity || '',
-      'Condition': phone.condition || '',
-      'Selling Price (GH₵)': total,
-      'Amount Paid (GH₵)': paid,
-      'Outstanding Balance (GH₵)': Math.max(0, total-paid),
-      'Payment Due Date': s.due || ''
-    };
-  });
-  const sum = key => rows.reduce((acc,s) => acc + Number(s[key] || 0), 0);
+  const startDate = period === 'daily' ? chosen : iso(monday);
+  const endDate = period === 'daily' ? chosen : iso(sunday);
+  const within = item => !!item.date && item.date >= startDate && item.date <= endDate;
+  const supplies = state.supplies.filter(within).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  const phones = state.phones.filter(within).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  const returns = state.returns.filter(within).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  const expenses = state.expenses.filter(within).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  const associates = state.associates.filter(within);
+  const totalSales = supplies.reduce((n,s)=>n+Number(s.total||0),0);
+  const totalPaid = supplies.reduce((n,s)=>n+Number(s.paid||0),0);
+  const totalBalance = supplies.reduce((n,s)=>n+Math.max(0,Number(s.total||0)-Number(s.paid||0)),0);
+  const totalReturns = returns.reduce((n,r)=>n+Number(r.cost||0),0);
+  const totalExpenses = expenses.reduce((n,e)=>n+Number(e.amount||0),0);
+  const doc = new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+  const title = period === 'daily' ? 'DAILY BUSINESS REPORT' : 'WEEKLY BUSINESS REPORT';
+  doc.setFont('helvetica','bold'); doc.setFontSize(18); doc.setTextColor(12,29,58);
+  doc.text('PENG GOODS WHOLESALE',14,15);
+  doc.setFontSize(12); doc.text(title,14,23);
+  doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(80,88,102);
+  doc.text('Period: ' + startDate + (endDate !== startDate ? ' to ' + endDate : ''),14,29);
+  doc.text('Generated: ' + new Date().toLocaleString(),14,34);
   const summary = [
-    ['PENG GOODS WHOLESALE — WEEKLY SALES REPORT'],
-    ['Week Starting', start],
-    ['Week Ending', end],
-    ['Number of Supply Orders', rows.length],
-    ['Total Sales (GH₵)', sum('total')],
-    ['Total Amount Received (GH₵)', sum('paid')],
-    ['Total Outstanding (GH₵)', rows.reduce((acc,s)=>acc+Math.max(0,Number(s.total||0)-Number(s.paid||0)),0)]
+    ['Supply Orders',String(supplies.length),'Total Sales',money(totalSales)],
+    ['Payments Received',money(totalPaid),'Outstanding Balance',money(totalBalance)],
+    ['Returns / Repair Cost',money(totalReturns),'Other Expenses',money(totalExpenses)],
+    ['Phones Added',String(phones.length),'Associate Assignments',String(associates.length)]
   ];
-  const wb = XLSX.utils.book_new();
-  const ws = XLSX.utils.aoa_to_sheet(summary);
-  XLSX.utils.book_append_sheet(wb, ws, 'Weekly Summary');
-  const salesWs = XLSX.utils.json_to_sheet(details.length ? details : [{'Message':'No supply orders recorded for this week.'}]);
-  XLSX.utils.book_append_sheet(wb, salesWs, 'Sales Details');
-  XLSX.writeFile(wb, 'PGW_Weekly_Sales_' + start + '_to_' + end + '.xlsx');
+  doc.autoTable({startY:39,head:[['ACTIVITY SUMMARY','COUNT / AMOUNT','ACTIVITY SUMMARY','COUNT / AMOUNT']],body:summary,theme:'grid',styles:{fontSize:8,cellPadding:2},headStyles:{fillColor:[12,29,58]}});
+  let y=doc.lastAutoTable.finalY+7;
+  const section=(heading,head,body,empty) => {
+    if(y>175){doc.addPage();y=15;}
+    doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(12,29,58);doc.text(heading,14,y);y+=3;
+    doc.autoTable({startY:y,head:[head],body:body.length?body:[[empty]],theme:'grid',styles:{fontSize:7,cellPadding:2,overflow:'linebreak'},headStyles:{fillColor:[12,29,58]},margin:{left:14,right:14},didDrawPage:()=>{}});
+    y=doc.lastAutoTable.finalY+7;
+  };
+  section('SUPPLIES / SALES',['Date','Customer','Phone Model','Colour','Capacity','IMEI','Selling Price','Paid','Balance'],
+    supplies.map(s=>{const p=state.phones.find(x=>x.imei===s.imei)||{};const cust=state.customers.find(x=>x.name===s.customer)||{};return [s.date||'',s.customer||'',p.model||'',p.colour||'',p.capacity||'',s.imei||'',money(s.total),money(s.paid),money(Math.max(0,Number(s.total||0)-Number(s.paid||0)))];}),'No supplies recorded in this period.');
+  section('RETURNS & REPAIRS',['Date','IMEI','Type','Reason / Details','Repair Cost'],
+    returns.map(r=>[r.date||'',r.imei||'',r.type||'',r.reason||'',money(r.cost)]),'No returns or repairs recorded in this period.');
+  section('EXPENSES',['Date','Category','Description','Amount'],
+    expenses.map(e=>[e.date||'',e.category||'',e.desc||'',money(e.amount)]),'No expenses recorded in this period.');
+  section('INVENTORY — PHONES ADDED',['Date','IMEI','Model','Colour','Capacity','Condition','Cost Price'],
+    phones.map(p=>[p.date||'',p.imei||'',p.model||'',p.colour||'',p.capacity||'',p.condition||'',money(p.cost)]),'No phones added in this period.');
+  section('ASSOCIATE ASSIGNMENTS',['Date','Associate','IMEI','Model','Status'],
+    associates.map(a=>[a.date||'',a.name||'',a.imei||'',a.model||'',a.status||'']),'No associate assignments in this period.');
+  const logRows = state.logs.filter(l=>{
+    const match=String(l.timestamp||'').match(/^(\\d{2})\\/(\\d{2})\\/(\\d{4})/);
+    if(!match)return false;
+    const d=match[3]+'-'+match[2]+'-'+match[1];
+    return d>=startDate && d<=endDate;
+  }).map(l=>[l.timestamp||'',l.text||'']);
+  section('OTHER RECORDED ACTIVITIES',['Time','Activity'],logRows,'No other logged activities in this period.');
+  const pages=doc.getNumberOfPages();
+  for(let page=1;page<=pages;page++){doc.setPage(page);doc.setFontSize(8);doc.setTextColor(120);doc.text('Peng Goods Wholesale  •  Page '+page+' of '+pages,doc.internal.pageSize.getWidth()-14,doc.internal.pageSize.getHeight()-7,{align:'right'});}
+  doc.save('PGW_'+(period==='daily'?'Daily':'Weekly')+'_Report_'+startDate+(endDate!==startDate?'_to_'+endDate:'')+'.pdf');
 }
-$('weeklyReportDate').value = today();
-$('downloadWeeklySales').onclick = downloadWeeklySalesExcel;
+$('reportDate').value = today();
+$('downloadActivityPdf').onclick = downloadActivityPdf;
 
 /* Live search */
 [
