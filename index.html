@@ -511,12 +511,12 @@ body.dark #inventory .table .editBtn{background:#1c2c44;color:#f0dfbd;border-col
         window.setTimeout(function () { reject(new Error('The sign-in server is taking too long to respond. Check your internet connection and try again.')); }, 20000);
       });
       const result = await Promise.race([signInRequest, timeoutRequest]);
-      if (result.error) { show('Sign-in failed: ' + result.error.message); return; }
+      if (result.error) { const message = 'Sign-in failed: ' + result.error.message; show(message); window.alert(message); return; }
       if (!result.data || !result.data.session) { show('The server did not return an active session. Please check your account and try again.'); return; }
       show('Sign-in successful. Opening your PGW account…');
       window.location.reload();
     } catch (error) {
-      show('Sign-in failed: ' + (error && error.message ? error.message : 'Check your internet connection and try again.'));
+      const message = 'Sign-in failed: ' + (error && error.message ? error.message : 'Check your internet connection and try again.'); show(message); window.alert(message);
     } finally {
       button.disabled = false;
       button.textContent = 'Sign In';
