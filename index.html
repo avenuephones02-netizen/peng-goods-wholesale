@@ -1063,7 +1063,7 @@ function downloadActivityPdf() {
   section('ASSOCIATE ASSIGNMENTS',['Date','Associate','IMEI','Model','Status'],
     associates.map(a=>[a.date||'',a.name||'',a.imei||'',a.model||'',a.status||'']),'No associate assignments in this period.');
   const logRows = state.logs.filter(l=>{
-    const match=String(l.timestamp||'').match(/^(\\d{2})\\/(\\d{2})\\/(\\d{4})/);
+    const match=String(l.timestamp||'').match(/^(\d{2})\/(\d{2})\/(\d{4})/);
     if(!match)return false;
     const d=match[3]+'-'+match[2]+'-'+match[1];
     return d>=startDate && d<=endDate;
