@@ -405,7 +405,7 @@ body.dark #inventory .table .editBtn{background:#1c2c44;color:#f0dfbd;border-col
 <div class="modal" id="mPhone"><div class="modalbox"><h2>Add New Phone</h2>
 <div class="scanner-panel">
   <strong>Smart Phone Scanner</strong>
-  <div class="scan-help">Take a clear photo of the label or text on the back of the phone. PGW will try to read the IMEI and visible details. Check every field before saving.</div>
+  <div class="scan-help">Take a clear photo of the label or text on the back of the phone. PGW will try to read the IMEI, model and capacity. Select the phone colour manually below, then check every field before saving.</div>
   <div class="scanner-actions">
     <label class="btn secondary" for="phoneCameraInput">◎ Take photo</label>
     <input id="phoneCameraInput" type="file" accept="image/*" capture="environment" style="display:none">
@@ -420,7 +420,7 @@ body.dark #inventory .table .editBtn{background:#1c2c44;color:#f0dfbd;border-col
 <div class="formgrid">
 <label>IMEI<input class="input" id="fImei" placeholder="15-digit IMEI"></label>
 <label>Model<input class="input" id="fModel" value="iPhone 13"></label>
-<label>Colour<input class="input" id="fColour" placeholder="e.g. Midnight"></label>
+<label>Colour<select class="input select" id="fColour"><option value="">Select colour</option><option>Black</option><option>White</option><option>Blue</option><option>Green</option><option>Purple</option><option>Red</option><option>Pink</option><option>Yellow</option><option>Gold</option><option>Silver</option><option>Graphite</option><option>Midnight</option><option>Starlight</option><option>Space Black</option><option>Natural Titanium</option><option>Blue Titanium</option><option>White Titanium</option><option>Black Titanium</option><option>Desert Titanium</option><option>Other</option></select></label>
 <label>Capacity<input class="input" id="fCapacity" value="128GB"></label>
 <label>Condition<input class="input" id="fCondition" value="Excellent"></label>
 <label>Cost Price (GH₵)<input class="input" id="fCost" type="number"></label>
@@ -835,7 +835,7 @@ $('openAddAssoc').onclick = () => { resetEditContext();
 document.addEventListener('click', e => {
   const b=e.target.closest('.editBtn'); if(!b) return;
   const type=b.dataset.type, id=b.dataset.id; editContext={type,id};
-  if(type==='phone'){ const x=state.phones.find(v=>v.imei===id); if(!x)return; clearPhonePhotoSelection(); $('fImei').value=x.imei;$('fModel').value=x.model;$('fColour').value=x.colour;$('fCapacity').value=x.capacity;$('fCondition').value=x.condition;$('fCost').value=x.cost; $('fImei').disabled=true; $('scanStatus').textContent=x.photoPath?'A saved photo is already linked. Take another photo only if you want to replace it.':'No saved photo for this phone yet.'; setModalTitle('mPhone','Edit Phone'); openModal('mPhone'); }
+  if(type==='phone'){ const x=state.phones.find(v=>v.imei===id); if(!x)return; clearPhonePhotoSelection(); $('fImei').value=x.imei;$('fModel').value=x.model;if(x.colour && !Array.from($('fColour').options).some(o=>o.value===x.colour)){const legacyColour=document.createElement('option');legacyColour.value=x.colour;legacyColour.textContent=x.colour;$('fColour').appendChild(legacyColour);}$('fColour').value=x.colour || '';$('fCapacity').value=x.capacity;$('fCondition').value=x.condition;$('fCost').value=x.cost; $('fImei').disabled=true; $('scanStatus').textContent=x.photoPath?'A saved photo is already linked. Take another photo only if you want to replace it.':'No saved photo for this phone yet.'; setModalTitle('mPhone','Edit Phone'); openModal('mPhone'); }
   if(type==='customer'){ const x=state.customers.find(v=>v.name===id); if(!x)return; $('fCustName').value=x.name;$('fCustPhone').value=x.phone;$('fCustLoc').value=x.location; $('fCustName').disabled=true; setModalTitle('mCust','Edit Customer'); openModal('mCust'); }
   if(type==='supply'){ const x=state.supplies.find(v=>v.id===id); if(!x)return; $('fSupCust').innerHTML=state.customers.map(c=>`<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('');$('fSupImei').innerHTML=state.phones.map(p=>`<option value="${esc(p.imei)}">${esc(p.imei)} - ${esc(p.model)}</option>`).join('');$('fSupCust').value=x.customer;$('fSupImei').value=x.imei;$('fSupTotal').value=x.total;$('fSupPaid').value=x.paid;$('fSupDue').value=x.due;setModalTitle('mSupply','Edit Supply Order');openModal('mSupply'); }
   if(type==='return'){ const x=state.returns.find(v=>(v._id||v.imei+'-'+v.date+'-'+v.type)===id);if(!x)return;$('fRetImei').value=x.imei;$('fRetType').value=x.type;$('fRetCost').value=x.cost;$('fRetReason').value=x.reason;setModalTitle('mReturn','Edit Return / Repair');openModal('mReturn'); }
