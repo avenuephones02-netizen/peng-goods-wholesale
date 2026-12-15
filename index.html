@@ -485,7 +485,7 @@ body.dark #inventory .table .editBtn{background:#1c2c44;color:#f0dfbd;border-col
 /* Load the existing browser-safe Supabase configuration. */
 const SUPABASE_URL = window.PGW_SUPABASE_URL || '';
 const SUPABASE_ANON_KEY = window.PGW_SUPABASE_PUBLISHABLE_KEY || '';
-const CLOUD_ENABLED = SUPABASE_URL.startsWith('https://') && !!SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.includes('PASTE_');
+const CLOUD_ENABLED = SUPABASE_URL.startsWith('https://') && !!SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.includes('PASTE_') && !!window.supabase?.createClient;
 const sb = CLOUD_ENABLED ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
 /* Peng Goods Wholesale — cloud-synced web app
@@ -652,23 +652,40 @@ function logAction(action) {
 async function processLogin() {
   const email = $('loginUser').value.trim().toLowerCase();
   const password = $('loginPass').value;
-  if (!CLOUD_ENABLED) {
-    $('loginError').textContent = 'Cloud setup is not connected yet. Add your Supabase URL and key first.';
-    $('loginError').style.display = 'block';
+  const button = $('btnLogin');
+  const errorBox = $('loginError');
+  errorBox.style.display = 'block';
+  errorBox.textContent = '';
+  if (!email || !password) { errorBox.textContent='Enter your email and password.'; return; }
+  if (!SUPABASE_URL.startsWith('https://') || !SUPABASE_ANON_KEY || SUPABASE_ANON_KEY.includes('PASTE_')) {
+    errorBox.textContent = 'PGW cloud settings are missing. Please contact support before changing any records.';
     return;
   }
-  if (!email || !password) { $('loginError').textContent='Email and password are required.'; $('loginError').style.display='block'; return; }
-  const { data, error } = await sb.auth.signInWithPassword({ email, password });
-  if (error) { $('loginError').textContent = error.message; $('loginError').style.display='block'; return; }
-  state.currentUser = { id:data.user.id, email:data.user.email, username:data.user.email.split('@')[0], role:'owner', loginTime:new Date().toISOString() };
-  const hadCloud = await loadCloudState(data.user.id);
-  if (!hadCloud) await save();
-  $('loginScreen').style.display='none'; $('loginError').style.display='none'; $('loginUser').value=''; $('loginPass').value='';
-  applyUserPermissions(); render(); logAction('Logged in');
+  if (!window.supabase?.createClient || !sb) {
+    errorBox.textContent = 'The secure sign-in service did not load. Please refresh the page and try again.';
+    return;
+  }
+  button.disabled = true;
+  button.textContent = 'Signing in…';
+  try {
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) { errorBox.textContent = error.message; return; }
+    state.currentUser = { id:data.user.id, email:data.user.email, username:data.user.email.split('@')[0], role:'owner', loginTime:new Date().toISOString() };
+    const hadCloud = await loadCloudState(data.user.id);
+    if (!hadCloud) await save();
+    $('loginScreen').style.display='none'; errorBox.style.display='none'; $('loginUser').value=''; $('loginPass').value='';
+    applyUserPermissions(); render(); logAction('Logged in');
+  } catch (err) {
+    console.error('PGW sign-in failed:', err);
+    errorBox.textContent = 'Sign-in could not complete: ' + (err?.message || 'Please check your connection and try again.');
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Sign In';
+  }
 }
 
 window.pgwLogin = processLogin;
-$('btnLogin').addEventListener('click', processLogin);
+$('btnLogin').addEventListener('click', () => { processLogin().catch(err => { console.error(err); $('loginError').textContent='Sign-in error. Please refresh and try again.'; $('loginError').style.display='block'; }); });
 $('loginPass').addEventListener('keypress', e => { if (e.key === 'Enter') processLogin(); });
 $('loginUser').addEventListener('keypress', e => { if (e.key === 'Enter') processLogin(); });
 
