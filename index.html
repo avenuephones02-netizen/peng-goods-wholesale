@@ -482,45 +482,22 @@ body.dark #inventory .table .editBtn{background:#1c2c44;color:#f0dfbd;border-col
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"></script>
 <script src="./supabase-config.js"></script>
 <script>
-/* Independent PGW sign-in handler: runs before the main app script. */
+/* Keep the visible button responsive, then hand off to the app's own login routine. */
 (function () {
   const button = document.getElementById('btnLogin');
   if (!button) return;
   button.addEventListener('click', async function (event) {
     event.preventDefault();
     event.stopImmediatePropagation();
-    const email = (document.getElementById('loginUser').value || '').trim().toLowerCase();
-    const password = document.getElementById('loginPass').value || '';
     const notice = document.getElementById('loginError');
-    const show = function (message) {
-      notice.textContent = message;
-      notice.style.display = 'block';
-    };
-    if (!email || !password) { show('Enter your email and password.'); return; }
-    if (!window.PGW_SUPABASE_URL || !window.PGW_SUPABASE_PUBLISHABLE_KEY || !window.supabase || !window.supabase.createClient) {
-      show('Secure sign-in service is not available. Please refresh and try again.');
+    if (typeof window.pgwLogin !== 'function') {
+      if (notice) {
+        notice.textContent = 'PGW is still loading. Please refresh the page and try again.';
+        notice.style.display = 'block';
+      }
       return;
     }
-    button.disabled = true;
-    button.textContent = 'Signing in…';
-    show('Connecting securely…');
-    try {
-      const client = window.supabase.createClient(window.PGW_SUPABASE_URL, window.PGW_SUPABASE_PUBLISHABLE_KEY);
-      const signInRequest = client.auth.signInWithPassword({ email: email, password: password });
-      const timeoutRequest = new Promise(function (_, reject) {
-        window.setTimeout(function () { reject(new Error('The sign-in server is taking too long to respond. Check your internet connection and try again.')); }, 20000);
-      });
-      const result = await Promise.race([signInRequest, timeoutRequest]);
-      if (result.error) { const message = 'Sign-in failed: ' + result.error.message; show(message); window.alert(message); return; }
-      if (!result.data || !result.data.session) { show('The server did not return an active session. Please check your account and try again.'); return; }
-      show('Sign-in successful. Opening your PGW account…');
-      window.location.reload();
-    } catch (error) {
-      const message = 'Sign-in failed: ' + (error && error.message ? error.message : 'Check your internet connection and try again.'); show(message); window.alert(message);
-    } finally {
-      button.disabled = false;
-      button.textContent = 'Sign In';
-    }
+    await window.pgwLogin();
   }, true);
 })();
 </script>
