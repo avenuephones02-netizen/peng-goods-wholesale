@@ -116,6 +116,18 @@ body.dark .btn.secondary{background:var(--card);color:var(--text);border-color:v
   .login-box{padding:26px 22px}
 }
 
+
+/* PGW Smart Phone Scanner */
+.scanner-panel{grid-column:1/-1;border:1px dashed var(--line);background:rgba(197,164,109,.07);border-radius:14px;padding:14px}
+.scanner-actions{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.scan-preview{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;margin-top:10px}
+.scan-preview img{width:150px;height:150px;object-fit:cover;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+.scan-help{font-size:12px;color:var(--muted);line-height:1.5}
+.scan-status{font-size:12px;color:var(--muted);margin-top:7px}
+.phone-thumb{width:38px;height:38px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+.photo-empty{font-size:11px;color:var(--muted)}
+@media(max-width:560px){.scan-preview img{width:112px;height:112px}}
+
 </style>
 </head>
 <body>
@@ -183,11 +195,20 @@ body.dark .btn.secondary{background:var(--card);color:var(--text);border-color:v
 
   <!-- Inventory Page -->
   <section id="inventory" class="page hidden">
+    <div class="grid inventory-summary" style="margin-bottom:16px">
+      <div class="card"><div class="label">Total phones</div><div class="metric" id="invTotal">0</div></div>
+      <div class="card"><div class="label">Available stock</div><div class="metric" id="invAvailable">0</div></div>
+      <div class="card"><div class="label">Supplied phones</div><div class="metric" id="invSupplied">0</div></div>
+      <div class="card"><div class="label">Photos saved</div><div class="metric" id="invPhotos">0</div></div>
+    </div>
     <div class="toolbar">
       <input class="input" id="invSearch" placeholder="Search IMEI, model, colour...">
-      <div><button class="btn" id="openAddPhone">+ Add Phone</button></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn secondary" id="openScanPhone">◎ Scan Phone</button>
+        <button class="btn" id="openAddPhone">+ Add Phone</button>
+      </div>
     </div>
-    <div class="tablewrap"><table class="table"><thead><tr><th>IMEI</th><th>Model</th><th>Colour</th><th>Capacity</th><th>Condition</th><th class="owner-only">Cost Price</th><th>Status</th><th>Action</th><th>Action</th></tr></thead><tbody id="invBody"></tbody></table></div>
+    <div class="tablewrap"><table class="table"><thead><tr><th>Photo</th><th>IMEI</th><th>Model</th><th>Colour</th><th>Capacity</th><th>Condition</th><th class="owner-only">Cost Price</th><th>Status</th><th>Action</th></tr></thead><tbody id="invBody"></tbody></table></div>
   </section>
 
   <!-- Supplies Page -->
@@ -268,14 +289,29 @@ body.dark .btn.secondary{background:var(--card);color:var(--text);border-color:v
 </div><div class="actions"><button class="btn secondary modalClose">Cancel</button><button class="btn" id="saveUser">Create User</button></div></div></div>
 
 <!-- Modal: Add Phone -->
-<div class="modal" id="mPhone"><div class="modalbox"><h2>Add New Phone</h2><div class="formgrid">
+<div class="modal" id="mPhone"><div class="modalbox"><h2>Add New Phone</h2>
+<div class="scanner-panel">
+  <strong>Smart Phone Scanner</strong>
+  <div class="scan-help">Take a clear photo of the label or text on the back of the phone. PGW will try to read the IMEI and visible details. Check every field before saving.</div>
+  <div class="scanner-actions">
+    <label class="btn secondary" for="phoneCameraInput">◎ Take photo</label>
+    <input id="phoneCameraInput" type="file" accept="image/*" capture="environment" style="display:none">
+    <label class="btn secondary" for="phoneGalleryInput">Choose photo</label>
+    <input id="phoneGalleryInput" type="file" accept="image/*" style="display:none">
+  </div>
+  <div class="scan-preview hidden" id="scanPreviewWrap">
+    <img id="scanPreview" alt="Phone label preview">
+    <div style="flex:1;min-width:180px"><div class="scan-help" id="scanStatus">Photo selected. Reading details…</div><button type="button" class="btn secondary" id="runPhoneOcr">Read photo again</button></div>
+  </div>
+</div>
+<div class="formgrid">
 <label>IMEI<input class="input" id="fImei" placeholder="15-digit IMEI"></label>
 <label>Model<input class="input" id="fModel" value="iPhone 13"></label>
 <label>Colour<input class="input" id="fColour" placeholder="e.g. Midnight"></label>
 <label>Capacity<input class="input" id="fCapacity" value="128GB"></label>
 <label>Condition<input class="input" id="fCondition" value="Excellent"></label>
 <label>Cost Price (GH₵)<input class="input" id="fCost" type="number"></label>
-</div><div class="actions"><button class="btn secondary modalClose">Cancel</button><button class="btn" id="savePhone">Save Phone</button></div></div></div>
+</div><div class="scan-help" id="photoSaveNote">A photo is optional. If added, it will be saved privately with this phone's IMEI.</div><div class="actions"><button class="btn secondary modalClose">Cancel</button><button class="btn" id="savePhone">Save Phone</button></div></div></div>
 
 <!-- Modal: New Supply -->
 <div class="modal" id="mSupply"><div class="modalbox"><h2>New Supply Order</h2><div class="formgrid">
@@ -323,6 +359,7 @@ body.dark .btn.secondary{background:var(--card);color:var(--text);border-color:v
 </div><div class="actions"><button class="btn secondary modalClose">Cancel</button><button class="btn" id="saveAssoc">Assign Phone</button></div></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="./supabase-config.js"></script>
 <script>
 /* Load the existing browser-safe Supabase configuration. */
@@ -373,6 +410,88 @@ const money = n => 'GH₵' + Number(n || 0).toLocaleString('en-GH', {
 const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
   '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'
 }[ch]));
+
+// Smart Phone Scanner: OCR runs in the browser; photos are stored in a private Supabase bucket.
+const PHONE_PHOTO_BUCKET = 'pgw-phone-photos';
+let selectedPhonePhoto = null;
+let phonePhotoPreviewUrl = null;
+
+function clearPhonePhotoSelection() {
+  selectedPhonePhoto = null;
+  if (phonePhotoPreviewUrl) URL.revokeObjectURL(phonePhotoPreviewUrl);
+  phonePhotoPreviewUrl = null;
+  $('phoneCameraInput').value = '';
+  $('phoneGalleryInput').value = '';
+  $('scanPreviewWrap').classList.add('hidden');
+  $('scanStatus').textContent = '';
+}
+function choosePhonePhoto(file) {
+  if (!file) return;
+  if (!file.type.startsWith('image/')) return alert('Please choose an image file.');
+  if (file.size > 12 * 1024 * 1024) return alert('Please use an image smaller than 12MB.');
+  selectedPhonePhoto = file;
+  if (phonePhotoPreviewUrl) URL.revokeObjectURL(phonePhotoPreviewUrl);
+  phonePhotoPreviewUrl = URL.createObjectURL(file);
+  $('scanPreview').src = phonePhotoPreviewUrl;
+  $('scanPreviewWrap').classList.remove('hidden');
+  $('scanStatus').textContent = 'Photo ready. Reading the label…';
+  readPhonePhoto();
+}
+function extractPhoneDetails(text) {
+  const cleaned = text.replace(/[OQ]/g, '0');
+  const imeiMatch = cleaned.match(/\b\d[\d\s-]{12,20}\d\b/);
+  const imei = imeiMatch ? imeiMatch[0].replace(/\D/g,'') : '';
+  if (imei.length >= 14 && imei.length <= 16 && ! $('fImei').disabled) $('fImei').value = imei;
+  const modelMatch = text.match(/i\s*Phone\s*(\d{1,2})\s*(Pro\s*Max|Pro|Plus|Mini)?/i);
+  if (modelMatch) $('fModel').value = ('iPhone ' + modelMatch[1] + (modelMatch[2] ? ' ' + modelMatch[2].replace(/\s+/g,' ').trim() : '')).trim();
+  const capacityMatch = text.match(/\b(64|128|256|512|1024|1)\s?(GB|TB)\b/i);
+  if (capacityMatch) $('fCapacity').value = capacityMatch[1] + capacityMatch[2].toUpperCase();
+  const colours = ['Black','White','Blue','Gold','Silver','Graphite','Green','Purple','Red','Pink','Yellow','Natural Titanium','Desert Titanium','Space Black','Midnight','Starlight'];
+  const foundColour = colours.find(c => new RegExp('\\b' + c.replace(/\s+/g,'\\s+') + '\\b','i').test(text));
+  if (foundColour) $('fColour').value = foundColour;
+  return {imei, model:!!modelMatch, capacity:!!capacityMatch, colour:!!foundColour};
+}
+async function readPhonePhoto() {
+  if (!selectedPhonePhoto) return;
+  if (!window.Tesseract) { $('scanStatus').textContent='Text recognition could not load. Enter details manually; your photo can still be saved.'; return; }
+  $('scanStatus').textContent='Reading text from the photo… This may take a little while.';
+  try {
+    const result = await Tesseract.recognize(selectedPhonePhoto, 'eng');
+    const found = extractPhoneDetails(result.data.text || '');
+    const detected = [found.imei && 'IMEI', found.model && 'model', found.capacity && 'capacity', found.colour && 'colour'].filter(Boolean);
+    $('scanStatus').textContent = detected.length
+      ? 'Detected: ' + detected.join(', ') + '. Please verify the fields below before saving.'
+      : 'No reliable details detected. Try a sharper, well-lit photo or enter the details manually.';
+  } catch (err) {
+    console.error('Phone OCR failed:', err);
+    $('scanStatus').textContent='Could not read this photo. You can still enter the details manually and save the image.';
+  }
+}
+async function uploadPhonePhoto(file, imei) {
+  if (!file) return null;
+  if (!CLOUD_ENABLED || !state.currentUser?.id) throw new Error('Sign in to Supabase before saving phone photos.');
+  const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g,'') || 'jpg';
+  const safeImei = imei.replace(/[^0-9A-Za-z_-]/g,'');
+  const path = `${safeImei}/${Date.now()}.${ext}`;
+  const { error } = await sb.storage.from(PHONE_PHOTO_BUCKET).upload(path, file, {contentType:file.type || 'image/jpeg', upsert:false});
+  if (error) throw error;
+  return path;
+}
+async function refreshPhonePhotoThumbs() {
+  const imgs = [...document.querySelectorAll('[data-phone-photo]')];
+  for (const img of imgs) {
+    const path = img.dataset.phonePhoto;
+    if (!path) continue;
+    try {
+      const { data, error } = await sb.storage.from(PHONE_PHOTO_BUCKET).createSignedUrl(path, 3600);
+      if (!error && data?.signedUrl) {
+        img.src = data.signedUrl;
+        img.classList.remove('hidden');
+        img.onclick = () => window.open(data.signedUrl, '_blank', 'noopener');
+      }
+    } catch (e) { console.warn('Could not load phone photo:', e); }
+  }
+}
 
 async function save() {
   const keys = {
@@ -510,11 +629,17 @@ function render(filter={}) {
   const assocQ = q(filter.assoc);
 
   const phones = state.phones.filter(p => !invQ || [p.imei,p.model,p.colour,p.capacity,p.condition,p.status].some(v => q(v).includes(invQ)));
+  $('invTotal').textContent = state.phones.length;
+  $('invAvailable').textContent = stock;
+  $('invSupplied').textContent = supplied;
+  $('invPhotos').textContent = state.phones.filter(p => !!p.photoPath).length;
   $('invBody').innerHTML = phones.map(p => `<tr>
+    <td>${p.photoPath ? `<img class="phone-thumb" data-phone-photo="${esc(p.photoPath)}" alt="Phone ${esc(p.imei)} photo" title="Open saved phone photo">` : '<span class="photo-empty">No photo</span>'}</td>
     <td>${esc(p.imei)}</td><td>${esc(p.model)}</td><td>${esc(p.colour)}</td><td>${esc(p.capacity)}</td>
     <td>${esc(p.condition)}</td>${owner ? `<td>${money(p.cost)}</td>` : ''}
     <td><span class="pill ${statusClass(p.status)}">${esc(p.status)}</span></td><td><button class="btn secondary editBtn" data-type="phone" data-id="${esc(p.imei)}">Edit</button></td>
-  </tr>`).join('') || `<tr><td colspan="${owner ? 8 : 7}" class="empty">No matching phones.</td></tr>`;
+  </tr>`).join('') || `<tr><td colspan="${owner ? 9 : 8}" class="empty">No matching phones.</td></tr>`;
+  if (CLOUD_ENABLED) refreshPhonePhotoThumbs();
 
   const supplies = state.supplies.filter(s => !supQ || [s.id,s.customer,s.imei,s.date,s.due].some(v => q(v).includes(supQ)));
   $('supplyBody').innerHTML = supplies.map(s => {
@@ -568,11 +693,15 @@ let editContext = null;
 const setModalTitle = (id, text) => { const h=$(id)?.querySelector('h2'); if(h) h.textContent=text; };
 const resetEditContext = () => { editContext=null; setModalTitle('mPhone','Add New Phone'); setModalTitle('mSupply','New Supply Order'); setModalTitle('mCust','Add Customer'); setModalTitle('mReturn','Log Return or Repair'); setModalTitle('mExpense','Log Misc. Expense'); setModalTitle('mSupplier','Add Supplier'); setModalTitle('mAssoc','Assign Phone to Associate'); setModalTitle('mUser','Create User Account'); };
 const openModal = id => $(id).classList.add('open');
-const closeModal = () => { document.querySelectorAll('.modal').forEach(m => m.classList.remove('open')); resetEditContext(); $('fImei').disabled=false; $('fCustName').disabled=false; $('fUserUsername').disabled=false; };
+const closeModal = () => { document.querySelectorAll('.modal').forEach(m => m.classList.remove('open')); resetEditContext(); $('fImei').disabled=false; $('fCustName').disabled=false; $('fUserUsername').disabled=false; clearPhonePhotoSelection(); };
 document.querySelectorAll('.modalClose').forEach(b => b.onclick = closeModal);
 document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) closeModal(); }));
 
-$('openAddPhone').onclick = () => { resetEditContext(); ['fImei','fModel','fColour','fCapacity','fCondition','fCost'].forEach(id=>$(id).value=''); openModal('mPhone'); };
+$('openAddPhone').onclick = () => { resetEditContext(); clearPhonePhotoSelection(); ['fImei','fModel','fColour','fCapacity','fCondition','fCost'].forEach(id=>$(id).value=''); openModal('mPhone'); };
+$('openScanPhone').onclick = () => $('openAddPhone').click();
+$('phoneCameraInput').addEventListener('change', e => choosePhonePhoto(e.target.files?.[0]));
+$('phoneGalleryInput').addEventListener('change', e => choosePhonePhoto(e.target.files?.[0]));
+$('runPhoneOcr').onclick = readPhonePhoto;
 $('openAddCustomer').onclick = () => { resetEditContext(); $('fCustName').value=''; $('fCustPhone').value=''; $('fCustLoc').value='Accra'; openModal('mCust'); };
 $('openAddExpense').onclick = () => { resetEditContext(); openModal('mExpense'); };
 $('openAddReturn').onclick = () => { resetEditContext(); openModal('mReturn'); };
@@ -593,7 +722,7 @@ $('openAddAssoc').onclick = () => { resetEditContext();
 document.addEventListener('click', e => {
   const b=e.target.closest('.editBtn'); if(!b) return;
   const type=b.dataset.type, id=b.dataset.id; editContext={type,id};
-  if(type==='phone'){ const x=state.phones.find(v=>v.imei===id); if(!x)return; $('fImei').value=x.imei;$('fModel').value=x.model;$('fColour').value=x.colour;$('fCapacity').value=x.capacity;$('fCondition').value=x.condition;$('fCost').value=x.cost; $('fImei').disabled=true; setModalTitle('mPhone','Edit Phone'); openModal('mPhone'); }
+  if(type==='phone'){ const x=state.phones.find(v=>v.imei===id); if(!x)return; clearPhonePhotoSelection(); $('fImei').value=x.imei;$('fModel').value=x.model;$('fColour').value=x.colour;$('fCapacity').value=x.capacity;$('fCondition').value=x.condition;$('fCost').value=x.cost; $('fImei').disabled=true; $('scanStatus').textContent=x.photoPath?'A saved photo is already linked. Take another photo only if you want to replace it.':'No saved photo for this phone yet.'; setModalTitle('mPhone','Edit Phone'); openModal('mPhone'); }
   if(type==='customer'){ const x=state.customers.find(v=>v.name===id); if(!x)return; $('fCustName').value=x.name;$('fCustPhone').value=x.phone;$('fCustLoc').value=x.location; $('fCustName').disabled=true; setModalTitle('mCust','Edit Customer'); openModal('mCust'); }
   if(type==='supply'){ const x=state.supplies.find(v=>v.id===id); if(!x)return; $('fSupCust').innerHTML=state.customers.map(c=>`<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('');$('fSupImei').innerHTML=state.phones.map(p=>`<option value="${esc(p.imei)}">${esc(p.imei)} - ${esc(p.model)}</option>`).join('');$('fSupCust').value=x.customer;$('fSupImei').value=x.imei;$('fSupTotal').value=x.total;$('fSupPaid').value=x.paid;$('fSupDue').value=x.due;setModalTitle('mSupply','Edit Supply Order');openModal('mSupply'); }
   if(type==='return'){ const x=state.returns.find(v=>(v._id||v.imei+'-'+v.date+'-'+v.type)===id);if(!x)return;$('fRetImei').value=x.imei;$('fRetType').value=x.type;$('fRetCost').value=x.cost;$('fRetReason').value=x.reason;setModalTitle('mReturn','Edit Return / Repair');openModal('mReturn'); }
@@ -615,7 +744,7 @@ $('saveUser').onclick = () => {
   $('fUserUsername').value = ''; $('fUserPin').value = '';
 };
 
-$('savePhone').onclick = () => {
+$('savePhone').onclick = async () => {
   const p = {
     imei: $('fImei').value.trim(), model: $('fModel').value.trim(),
     colour: $('fColour').value.trim(), capacity: $('fCapacity').value.trim(),
@@ -624,9 +753,30 @@ $('savePhone').onclick = () => {
   };
   if (!/^\d{10,20}$/.test(p.imei)) return alert('Enter a valid IMEI/serial number (10–20 digits).');
   if (!p.model) return alert('Model is required.');
-  if (state.phones.some(x => x.imei === p.imei)) return alert('Duplicate IMEI.');
-  if (editContext && editContext.type==='phone') { const x=state.phones.find(v=>v.imei===editContext.id); if(x) Object.assign(x,p); editContext=null; $('fImei').disabled=false; logAction(`Edited phone IMEI ${p.imei}`); } else { state.phones.push(p); logAction(`Added phone IMEI ${p.imei}`); } render(); closeModal();
-  ['fImei','fColour','fCost'].forEach(id => $(id).value = '');
+  const existingPhone = state.phones.find(x => x.imei === p.imei);
+  if (existingPhone && !(editContext && editContext.type==='phone' && editContext.id===p.imei)) return alert('Duplicate IMEI.');
+  const button = $('savePhone');
+  button.disabled = true; button.textContent = selectedPhonePhoto ? 'Saving phone & photo…' : 'Saving…';
+  try {
+    const previous = existingPhone;
+    if (selectedPhonePhoto) p.photoPath = await uploadPhonePhoto(selectedPhonePhoto, p.imei);
+    else if (previous?.photoPath) p.photoPath = previous.photoPath;
+    if (editContext && editContext.type==='phone') {
+      const x = state.phones.find(v=>v.imei===editContext.id);
+      if(x) Object.assign(x,p);
+      editContext=null; $('fImei').disabled=false; logAction(`Edited phone IMEI ${p.imei}`);
+    } else {
+      state.phones.push(p); logAction(`Added phone IMEI ${p.imei}`);
+    }
+    render(); closeModal();
+    ['fImei','fColour','fCost'].forEach(id => $(id).value = '');
+    clearPhonePhotoSelection();
+  } catch (err) {
+    console.error('Phone save failed:', err);
+    alert('Could not save the phone photo. Check that the Supabase Storage bucket and access policies have been set up. Details: ' + (err.message || 'Unknown error'));
+  } finally {
+    button.disabled = false; button.textContent = 'Save Phone';
+  }
 };
 
 $('saveCustomer').onclick = () => {
