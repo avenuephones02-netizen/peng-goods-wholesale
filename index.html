@@ -254,7 +254,7 @@ body.dark #inventory .table .editBtn{background:#1c2c44;color:#f0dfbd;border-col
       <input type="email" class="input" id="loginUser" placeholder="you@example.com" autocomplete="username" style="width:100%">
       <label class="label">Password</label>
       <input type="password" class="input" id="loginPass" placeholder="Your password" autocomplete="current-password" style="width:100%">
-      <button class="btn" id="btnLogin" style="margin-top:8px;width:100%">Sign In</button>
+      <button type="button" class="btn" id="btnLogin" onclick="processLogin().catch(function(e){var b=document.getElementById('loginError');if(b){b.style.display='block';b.textContent='Sign-in could not start. Please refresh and try again.';}})" style="margin-top:8px;width:100%">Sign In</button>
       <div class="login-note">Your business records stay protected and sync across your devices.</div>
       <div id="loginError" style="color:#b42335;font-size:12px;text-align:center;display:none;margin-top:4px;">Invalid email or password. Check your details and try again.</div>
     </div>
@@ -685,7 +685,7 @@ async function processLogin() {
 }
 
 window.pgwLogin = processLogin;
-$('btnLogin').addEventListener('click', () => { processLogin().catch(err => { console.error(err); $('loginError').textContent='Sign-in error. Please refresh and try again.'; $('loginError').style.display='block'; }); });
+// The button uses its direct inline handler as a fallback if later startup code fails.
 $('loginPass').addEventListener('keypress', e => { if (e.key === 'Enter') processLogin(); });
 $('loginUser').addEventListener('keypress', e => { if (e.key === 'Enter') processLogin(); });
 
