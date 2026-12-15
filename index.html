@@ -26,11 +26,24 @@ body.dark{
 *{box-sizing:border-box}
 body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);transition:background .2s,color .2s}
 button,input,select{font:inherit}
-.login-screen{position:fixed;inset:0;background:linear-gradient(135deg,#101b2d 0%,#1c2d48 58%,#8d744e 140%);z-index:999;display:flex;align-items:center;justify-content:center;padding:20px}
-.login-box{background:#fff;border:1px solid rgba(255,255,255,.4);border-radius:22px;max-width:410px;width:100%;padding:34px;box-shadow:0 28px 70px rgba(0,0,0,.28);color:#172033}
-.login-box h2{margin:0 0 6px;font-size:24px;letter-spacing:-.6px;text-align:center}
-.login-box p{margin:0 0 22px;font-size:13px;color:#748096;text-align:center}
+.login-screen{position:fixed;inset:0;background:radial-gradient(ellipse at 18% 18%,rgba(197,164,109,.2),transparent 34%),radial-gradient(ellipse at 85% 82%,rgba(197,164,109,.14),transparent 35%),linear-gradient(135deg,#050d20 0%,#0b1b3a 52%,#142b50 100%);z-index:999;display:flex;align-items:center;justify-content:center;padding:22px;overflow-y:auto}
+.login-screen:before,.login-screen:after{content:"";position:absolute;border:1px solid rgba(218,190,139,.18);border-radius:50%;pointer-events:none}
+.login-screen:before{width:430px;height:430px;top:-255px;right:-135px}
+.login-screen:after{width:300px;height:300px;bottom:-205px;left:-100px}
+.login-box{position:relative;z-index:1;background:linear-gradient(160deg,#fff 0%,#f8f9fc 100%);border:1px solid rgba(222,195,145,.75);border-radius:26px;max-width:420px;width:100%;padding:34px 36px 30px;box-shadow:0 30px 85px rgba(0,0,0,.38),0 0 0 6px rgba(255,255,255,.035);color:#101d36}
+.login-logo{display:block;width:86px;height:86px;object-fit:contain;margin:0 auto 18px;filter:drop-shadow(0 7px 12px rgba(8,20,43,.15))}
+.login-box h2{margin:0 0 8px;font-size:24px;letter-spacing:-.65px;text-align:center;color:#0b1933;font-weight:800}
+.login-box p{margin:0 0 25px;font-size:13px;color:#68758b;text-align:center;line-height:1.55}
 .login-form{display:flex;flex-direction:column;gap:12px}
+.login-form .label{color:#39465c;font-size:12px;font-weight:700}
+.login-form .input{width:100%;min-width:0;background:#fff;border:1px solid #dce2eb;border-radius:12px;padding:13px 14px;color:#14213a}
+.login-form .input:focus{outline:none;border-color:#c5a46d;box-shadow:0 0 0 3px rgba(197,164,109,.17)}
+.login-form .btn{background:linear-gradient(110deg,#0a1833,#172d50);border:1px solid #c5a46d;color:#fff;border-radius:12px;padding:13px 16px;letter-spacing:.2px;box-shadow:0 8px 18px rgba(10,24,51,.2)}
+.login-form .btn:hover{background:linear-gradient(110deg,#172d50,#203b62);filter:none;transform:translateY(-1px)}
+.login-note{font-size:11px;color:#7a8496;text-align:center;margin-top:7px;line-height:1.5}
+.login-footer{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:22px;color:#8b7651;font-size:10px;font-weight:750;letter-spacing:1.5px;text-transform:uppercase}
+.login-footer:before,.login-footer:after{content:"";height:1px;width:28px;background:#d9c49d}
+@media(max-width:560px){.login-screen{padding:18px}.login-box{padding:28px 23px 25px;border-radius:22px}.login-logo{width:78px;height:78px}.login-box h2{font-size:22px}}
 .app{display:flex;min-height:100vh}
 .side{width:264px;background:var(--sidebar);color:#fff;padding:26px 16px;position:fixed;inset:0 auto 0 0;z-index:10;overflow-y:auto;box-shadow:8px 0 28px rgba(10,20,36,.08)}
 .brand{font-size:20px;line-height:1.25;font-weight:800;letter-spacing:-.45px;margin:3px 10px 30px;position:relative;padding:0 0 0 45px;min-height:42px}
@@ -141,17 +154,19 @@ body.dark .btn.secondary{background:var(--card);color:var(--text);border-color:v
 <!-- Login Screen -->
 <div class="login-screen" id="loginScreen">
   <div class="login-box">
+    <img class="login-logo" src="./pgw-icon.svg" alt="PGW — Peng Goods Wholesale logo">
     <h2>Peng Goods Wholesale</h2>
-    <p>Sign in to access your cloud-saved business data</p>
+    <p>Welcome back. Sign in securely to manage your business.</p>
     <div class="login-form">
       <label class="label">Email</label>
-      <input type="email" class="input" id="loginUser" placeholder="you@example.com" style="width:100%">
+      <input type="email" class="input" id="loginUser" placeholder="you@example.com" autocomplete="username" style="width:100%">
       <label class="label">Password</label>
-      <input type="password" class="input" id="loginPass" placeholder="Your password" style="width:100%">
+      <input type="password" class="input" id="loginPass" placeholder="Your password" autocomplete="current-password" style="width:100%">
       <button class="btn" id="btnLogin" style="margin-top:8px;width:100%">Sign In</button>
-      <div style="font-size:11px;color:var(--muted);text-align:center;margin-top:8px">Your records sync across devices when cloud setup is connected.</div>
-      <div id="loginError" style="color:var(--bad);font-size:12px;text-align:center;display:none;margin-top:4px;">Invalid email or password. Check your details and try again.</div>
+      <div class="login-note">Your business records stay protected and sync across your devices.</div>
+      <div id="loginError" style="color:#b42335;font-size:12px;text-align:center;display:none;margin-top:4px;">Invalid email or password. Check your details and try again.</div>
     </div>
+    <div class="login-footer">Peng Goods Wholesale</div>
   </div>
 </div>
 
