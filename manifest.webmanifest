@@ -1,0 +1,17 @@
+{
+  "name": "Peng Goods Wholesale",
+  "short_name": "PGW",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#071638",
+  "theme_color": "#071638",
+  "icons": [
+    {
+      "src": "./pgw-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
