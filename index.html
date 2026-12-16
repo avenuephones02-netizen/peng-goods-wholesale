@@ -335,7 +335,7 @@ body.dark #inventory .table .editBtn{background:#1c2c44;color:#f0dfbd;border-col
         <button class="btn" id="openAddSupply">+ New Supply Order</button>
       </div>
     </div>
-    <div class="tablewrap"><table class="table"><thead><tr><th>Supply ID</th><th>Customer</th><th>Date</th><th>Due Date</th><th>IMEI(s)</th><th>Total</th><th>Paid</th><th>Balance</th><th>Status</th><th>Edit</th><th>Delete</th></tr></thead><tbody id="supplyBody"></tbody></table></div>
+    <div class="tablewrap"><table class="table"><thead><tr><th>Supply ID</th><th>Customer</th><th>Date</th><th>Due Date</th><th>IMEI(s)</th><th>Total</th><th>Paid</th><th>Balance</th><th>Status</th><th>Edit</th><th>Delete</th><th>Stock Action</th></tr></thead><tbody id="supplyBody"></tbody></table></div>
   </section>
 
   <!-- Customers Page -->
@@ -804,8 +804,8 @@ function render(filter={}) {
     const overdue = balance > 0 && s.due && s.due < today();
     return `<tr><td>${esc(s.id)}</td><td>${esc(s.customer)}</td><td>${esc(s.date)}</td><td>${esc(s.due || '-')}</td>
       <td>${esc(s.imei)}</td><td>${money(s.total)}</td><td>${money(s.paid)}</td><td>${money(balance)}</td>
-      <td><span class="pill ${balance<=0?'green':overdue?'red':'yellow'}">${balance<=0?'Fully Paid':overdue?'Overdue':'Partially Paid'}</span></td><td><button class="btn secondary editBtn" data-type="supply" data-id="${esc(s.id)}">Edit</button></td><td><button class="btn delete-btn deleteBtn" data-type="supply" data-index="${state.supplies.indexOf(s)}">Delete</button></td></tr>`;
-  }).join('') || '<tr><td colspan="11" class="empty">No matching supply orders.</td></tr>';
+      <td><span class="pill ${balance<=0?'green':overdue?'red':'yellow'}">${balance<=0?'Fully Paid':overdue?'Overdue':'Partially Paid'}</span></td><td><button class="btn secondary editBtn" data-type="supply" data-id="${esc(s.id)}">Edit</button></td><td><button class="btn delete-btn deleteBtn" data-type="supply" data-index="${state.supplies.indexOf(s)}">Delete</button></td><td>${s.returnedToStock ? '<span class="pill green">Back in Stock</span>' : (state.phones.find(p => p.imei === s.imei)?.status === 'Supplied' ? '<button class="btn secondary returnStockBtn" data-index="${state.supplies.indexOf(s)}">Return to Stock</button>' : '<span class="pill">—</span>')}</td></tr>`;
+  }).join('') || '<tr><td colspan="12" class="empty">No matching supply orders.</td></tr>';
 
   const customers = state.customers.filter(c => !custQ || [c.name,c.phone,c.location].some(v => q(v).includes(custQ)));
   $('custBody').innerHTML = customers.map(c => {
@@ -876,6 +876,35 @@ $('openAddAssoc').onclick = () => { resetEditContext();
   openModal('mAssoc');
 };
 
+
+
+/* Return a supplied phone to stock without deleting its original supply history. */
+document.addEventListener('click', e => {
+  const button = e.target.closest('.returnStockBtn');
+  if (!button) return;
+  const index = Number(button.dataset.index);
+  const supply = state.supplies[index];
+  if (!supply || supply.returnedToStock) return;
+  const phone = state.phones.find(p => p.imei === supply.imei);
+  if (!phone) return alert('The original phone record could not be found. No changes were made.');
+  if (phone.status !== 'Supplied') return alert('This phone is not currently marked as supplied.');
+  if (!confirm('Return IMEI ' + supply.imei + ' from ' + supply.customer + ' to available stock? The original supply record will remain in your history.')) return;
+  phone.status = 'In Stock';
+  supply.returnedToStock = true;
+  supply.returnedAt = today();
+  state.returns.push({
+    _id: 'RET-' + Date.now(),
+    imei: supply.imei,
+    type: 'Return',
+    cost: 0,
+    reason: 'Returned to stock from supply ' + supply.id + ' (' + supply.customer + ')',
+    date: today(),
+    supplyId: supply.id,
+    outcome: 'Returned to Stock'
+  });
+  logAction('Returned IMEI ' + supply.imei + ' to stock from supply ' + supply.id);
+  render();
+});
 
 /* PGW record deletion controls — owner only, with relationship safeguards. */
 document.addEventListener('click', e => {
