@@ -294,7 +294,7 @@ body.dark #inventory .table .editBtn{background:#1c2c44;color:#f0dfbd;border-col
       <div class="card"><div class="label">Phones supplied</div><div class="metric" id="mSupplied">0</div></div>
       <div class="card"><div class="label">Total supply value</div><div class="metric" id="mSupplyValue">GH₵0</div></div>
       <div class="card"><div class="label">Outstanding debt</div><div class="metric" id="mDebt">GH₵0</div></div>
-      <div class="card owner-only"><div class="label">Supplier balances owed</div><div class="metric" id="mSupplierDebt">GH₵0</div></div>
+      <div class="card"><div class="label">Customer opening balances</div><div class="metric" id="mCustomerOpeningDebt">GH₵0</div></div>
       <div class="card"><div class="label">Overdue amount</div><div class="metric" id="mOverdue">GH₵0</div></div>
       <div class="card owner-only"><div class="label">Repair expenses</div><div class="metric" id="mRepair">GH₵0</div></div>
       <div class="card owner-only"><div class="label">Misc. expenses</div><div class="metric" id="mMisc">GH₵0</div></div>
@@ -345,7 +345,7 @@ body.dark #inventory .table .editBtn{background:#1c2c44;color:#f0dfbd;border-col
       <input class="input" id="custSearch" placeholder="Search customer name or phone...">
       <div><button class="btn" id="openAddCustomer">+ Add Customer</button></div>
     </div>
-    <div class="tablewrap"><table class="table"><thead><tr><th>Name</th><th>Phone</th><th>Location</th><th>Total Orders</th><th>Total Outstanding Debt</th><th>Edit</th><th>Delete</th></tr></thead><tbody id="custBody"></tbody></table></div>
+    <div class="tablewrap"><table class="table"><thead><tr><th>Name</th><th>Phone</th><th>Location</th><th>Total Orders</th><th>Supply Debt</th><th>Old Opening Balance</th><th>Opening Paid</th><th>Opening Balance Due</th><th>Payment</th><th>Edit</th><th>Delete</th></tr></thead><tbody id="custBody"></tbody></table></div>
   </section>
 
   <!-- Returns Page -->
@@ -363,7 +363,7 @@ body.dark #inventory .table .editBtn{background:#1c2c44;color:#f0dfbd;border-col
       <input class="input" id="supplierSearch" placeholder="Search supplier...">
       <div><button class="btn" id="openAddSupplier">+ Add Supplier</button></div>
     </div>
-    <div class="tablewrap"><table class="table"><thead><tr><th>Supplier Name</th><th>Contact Person</th><th>Phone</th><th>Opening Balance</th><th>Paid</th><th>Outstanding</th><th>Notes</th><th>Payment</th><th>Edit</th><th>Delete</th></tr></thead><tbody id="supplierBody"></tbody></table></div>
+    <div class="tablewrap"><table class="table"><thead><tr><th>Supplier Name</th><th>Contact Person</th><th>Phone</th><th>Notes</th><th>Edit</th><th>Delete</th></tr></thead><tbody id="supplierBody"></tbody></table></div>
   </section>
 
   <!-- Expenses Page -->
@@ -446,6 +446,7 @@ body.dark #inventory .table .editBtn{background:#1c2c44;color:#f0dfbd;border-col
 <label>Customer Name<input class="input" id="fCustName"></label>
 <label>Phone Number<input class="input" id="fCustPhone"></label>
 <label>Location / City<input class="input" id="fCustLoc" value="Accra"></label>
+<label>Old Outstanding Balance (GH₵)<input class="input" id="fCustOpening" type="number" min="0" step="0.01" value="0"></label>
 </div><div class="actions"><button class="btn secondary modalClose">Cancel</button><button class="btn" id="saveCustomer">Save Customer</button></div></div></div>
 
 <!-- Modal: Log Return/Repair -->
@@ -468,7 +469,6 @@ body.dark #inventory .table .editBtn{background:#1c2c44;color:#f0dfbd;border-col
 <label>Supplier Name<input class="input" id="fSupName"></label>
 <label>Contact Person<input class="input" id="fSupPerson"></label>
 <label>Phone Number<input class="input" id="fSupPhone"></label>
-<label>Old Outstanding Bill (GH₵)<input class="input" id="fSupOpening" type="number" min="0" step="0.01" value="0"></label>
 <label>Notes<input class="input" id="fSupNotes"></label>
 </div><div class="actions"><button class="btn secondary modalClose">Cancel</button><button class="btn" id="saveSupplier">Save Supplier</button></div></div></div>
 
@@ -770,8 +770,8 @@ function render(filter={}) {
   $('mSupplied').textContent = supplied;
   $('mSupplyValue').textContent = money(totalVal);
   $('mDebt').textContent = money(totalDebt);
-  const supplierDebt = state.suppliers.reduce((sum,s) => sum + Math.max(0, Number(s.openingBalance || 0) - Number(s.openingPaid || 0)), 0);
-  $('mSupplierDebt').textContent = money(supplierDebt);
+  const customerOpeningDebt = state.customers.reduce((sum,c) => sum + Math.max(0, Number(c.openingBalance || 0) - Number(c.openingPaid || 0)), 0);
+  $('mCustomerOpeningDebt').textContent = money(customerOpeningDebt);
   $('mOverdue').textContent = money(overdueVal);
   $('mRepair').textContent = money(totalRepairs);
   $('mMisc').textContent = money(totalMiscExp);
@@ -815,8 +815,9 @@ function render(filter={}) {
   $('custBody').innerHTML = customers.map(c => {
     const orders = state.supplies.filter(s => s.customer === c.name);
     const debt = orders.reduce((a,s) => a + Math.max(0, Number(s.total||0)-Number(s.paid||0)), 0);
-    return `<tr><td>${esc(c.name)}</td><td>${esc(c.phone)}</td><td>${esc(c.location)}</td><td>${orders.length}</td><td>${money(debt)}</td><td><button class="btn secondary editBtn" data-type="customer" data-id="${esc(c.name)}">Edit</button></td><td><button class="btn delete-btn deleteBtn" data-type="customer" data-index="${state.customers.indexOf(c)}">Delete</button></td></tr>`;
-  }).join('') || '<tr><td colspan="7" class="empty">No matching customers.</td></tr>';
+    const opening=Number(c.openingBalance||0), openingPaid=Number(c.openingPaid||0), openingDue=Math.max(0,opening-openingPaid);
+    return `<tr><td>${esc(c.name)}</td><td>${esc(c.phone)}</td><td>${esc(c.location)}</td><td>${orders.length}</td><td>${money(debt)}</td><td>${money(opening)}</td><td>${money(openingPaid)}</td><td>${money(openingDue)}</td><td><button class="btn secondary customerPaymentBtn" data-id="${esc(c.name)}" ${openingDue<=0?'disabled':''}>Record Payment</button></td><td><button class="btn secondary editBtn" data-type="customer" data-id="${esc(c.name)}">Edit</button></td><td><button class="btn delete-btn deleteBtn" data-type="customer" data-index="${state.customers.indexOf(c)}">Delete</button></td></tr>`;
+  }).join('') || '<tr><td colspan="11" class="empty">No matching customers.</td></tr>';
 
   const returns = state.returns.filter(r => !retQ || [r.imei,r.type,r.reason,r.date].some(v => q(v).includes(retQ)));
   $('returnBody').innerHTML = returns.map(r => `<tr><td>${esc(r.date)}</td><td>${esc(r.imei)}</td>
@@ -824,7 +825,7 @@ function render(filter={}) {
   ).join('') || '<tr><td colspan="7" class="empty">No matching returns.</td></tr>';
 
   const suppliers = state.suppliers.filter(s => !supplierQ || [s.name,s.person,s.phone,s.notes].some(v => q(v).includes(supplierQ)));
-  $('supplierBody').innerHTML = suppliers.map(s => { const opening=Number(s.openingBalance||0), paid=Number(s.openingPaid||0), due=Math.max(0,opening-paid); return `<tr><td>${esc(s.name)}</td><td>${esc(s.person)}</td><td>${esc(s.phone)}</td><td>${money(opening)}</td><td>${money(paid)}</td><td>${money(due)}</td><td>${esc(s.notes || '-')}</td><td><button class="btn secondary supplierPaymentBtn" data-id="${esc(s._id || s.name)}" ${due<=0?'disabled':''}>Record Payment</button></td><td><button class="btn secondary editBtn" data-type="supplier" data-id="${esc(s._id || s.name)}">Edit</button></td><td><button class="btn delete-btn deleteBtn" data-type="supplier" data-index="${state.suppliers.indexOf(s)}">Delete</button></td></tr>`; }).join('') || '<tr><td colspan="10" class="empty">No matching suppliers.</td></tr>';
+  $('supplierBody').innerHTML = suppliers.map(s => `<tr><td>${esc(s.name)}</td><td>${esc(s.person)}</td><td>${esc(s.phone)}</td><td>${esc(s.notes || '-')}</td><td><button class="btn secondary editBtn" data-type="supplier" data-id="${esc(s._id || s.name)}">Edit</button></td><td><button class="btn delete-btn deleteBtn" data-type="supplier" data-index="${state.suppliers.indexOf(s)}">Delete</button></td></tr>`).join('') || '<tr><td colspan="6" class="empty">No matching suppliers.</td></tr>';
 
   const expenses = state.expenses.filter(e => !expQ || [e.category,e.desc,e.date,e.amount].some(v => q(v).includes(expQ)));
   $('expenseBody').innerHTML = expenses.map(e => `<tr><td>${esc(e.date)}</td><td>${esc(e.category)}</td><td>${esc(e.desc)}</td><td>${money(e.amount)}</td><td><button class="btn secondary editBtn" data-type="expense" data-id="${esc(e._id || e.date+'-'+e.amount+'-'+e.desc)}">Edit</button></td><td><button class="btn delete-btn deleteBtn" data-type="expense" data-index="${state.expenses.indexOf(e)}">Delete</button></td></tr>`
@@ -862,10 +863,10 @@ $('openScanPhone').onclick = () => $('openAddPhone').click();
 $('phoneCameraInput').addEventListener('change', e => choosePhonePhoto(e.target.files?.[0]));
 $('phoneGalleryInput').addEventListener('change', e => choosePhonePhoto(e.target.files?.[0]));
 $('runPhoneOcr').onclick = readPhonePhoto;
-$('openAddCustomer').onclick = () => { resetEditContext(); $('fCustName').value=''; $('fCustPhone').value=''; $('fCustLoc').value='Accra'; openModal('mCust'); };
+$('openAddCustomer').onclick = () => { resetEditContext(); $('fCustName').value=''; $('fCustPhone').value=''; $('fCustLoc').value='Accra'; $('fCustOpening').value='0'; $('fCustName').disabled=false; setModalTitle('mCust','Add Customer'); openModal('mCust'); };
 $('openAddExpense').onclick = () => { resetEditContext(); openModal('mExpense'); };
 $('openAddReturn').onclick = () => { resetEditContext(); openModal('mReturn'); };
-$('openAddSupplier').onclick = () => { resetEditContext(); $('fSupName').value=''; $('fSupPerson').value=''; $('fSupPhone').value=''; $('fSupNotes').value=''; $('fSupOpening').value='0'; setModalTitle('mSupplier','Add Supplier'); openModal('mSupplier'); };
+$('openAddSupplier').onclick = () => { resetEditContext(); $('fSupName').value=''; $('fSupPerson').value=''; $('fSupPhone').value=''; $('fSupNotes').value=''; setModalTitle('mSupplier','Add Supplier'); openModal('mSupplier'); };
 $('openAddUser').onclick = () => { resetEditContext(); $('fUserUsername').value=''; $('fUserPin').value=''; openModal('mUser'); };
 
 $('openAddSupply').onclick = () => { resetEditContext();
@@ -909,24 +910,24 @@ document.addEventListener('click', e => {
   render();
 });
 
-/* Record payments against suppliers' old opening balances only. */
+/* Record payments against customers' old opening balances only. */
 document.addEventListener('click', e => {
-  const button = e.target instanceof Element ? e.target.closest('.supplierPaymentBtn') : null;
+  const button = e.target instanceof Element ? e.target.closest('.customerPaymentBtn') : null;
   if (!button) return;
-  if (state.currentUser?.role !== 'owner') return alert('Only the owner can record supplier payments.');
-  const supplier = (state.suppliers || []).find(item => String(item._id || item.name) === String(button.dataset.id));
-  if (!supplier) return alert('Supplier record not found. Please refresh and try again.');
-  const due = Math.max(0, Number(supplier.openingBalance || 0) - Number(supplier.openingPaid || 0));
-  if (due <= 0) return alert('This supplier has no opening balance outstanding.');
-  const entered = prompt('Enter payment amount for ' + supplier.name + '. Outstanding: ' + money(due));
+  if (state.currentUser?.role !== 'owner') return alert('Only the owner can record customer payments.');
+  const customer = (state.customers || []).find(item => String(item.name) === String(button.dataset.id));
+  if (!customer) return alert('Customer record not found. Please refresh and try again.');
+  const due = Math.max(0, Number(customer.openingBalance || 0) - Number(customer.openingPaid || 0));
+  if (due <= 0) return alert('This customer has no opening balance outstanding.');
+  const entered = prompt('Enter payment amount for ' + customer.name + '. Outstanding: ' + money(due));
   if (entered === null) return;
   const amount = Number(entered);
   if (!Number.isFinite(amount) || amount <= 0) return alert('Enter a valid payment amount.');
   if (amount > due) return alert('Payment cannot be more than the outstanding opening balance.');
-  supplier.openingPaid = Number(supplier.openingPaid || 0) + amount;
-  if (!Array.isArray(supplier.openingPayments)) supplier.openingPayments = [];
-  supplier.openingPayments.push({amount:amount,date:today()});
-  logAction('Recorded supplier opening-balance payment of ' + money(amount) + ' to ' + supplier.name);
+  customer.openingPaid = Number(customer.openingPaid || 0) + amount;
+  if (!Array.isArray(customer.openingPayments)) customer.openingPayments = [];
+  customer.openingPayments.push({amount:amount,date:today()});
+  logAction('Recorded customer opening-balance payment of ' + money(amount) + ' from ' + customer.name);
   render();
 });
  
@@ -969,7 +970,7 @@ document.addEventListener('click', e => {
   const b=e.target.closest('.editBtn'); if(!b) return;
   const type=b.dataset.type, id=b.dataset.id; editContext={type,id};
   if(type==='phone'){ const x=state.phones.find(v=>v.imei===id); if(!x)return; clearPhonePhotoSelection(); $('fImei').value=x.imei;$('fModel').value=x.model;if(x.colour && !Array.from($('fColour').options).some(o=>o.value===x.colour)){const legacyColour=document.createElement('option');legacyColour.value=x.colour;legacyColour.textContent=x.colour;$('fColour').appendChild(legacyColour);}$('fColour').value=x.colour || '';if(x.capacity && !Array.from($('fCapacity').options).some(o=>o.value===x.capacity)){const legacyCapacity=document.createElement('option');legacyCapacity.value=x.capacity;legacyCapacity.textContent=x.capacity;$('fCapacity').appendChild(legacyCapacity);}$('fCapacity').value=x.capacity || '';$('fCondition').value=x.condition;$('fCost').value=x.cost; $('fImei').disabled=true; $('scanStatus').textContent=x.photoPath?'A saved photo is already linked. Take another photo only if you want to replace it.':'No saved photo for this phone yet.'; setModalTitle('mPhone','Edit Phone'); openModal('mPhone'); }
-  if(type==='customer'){ const x=state.customers.find(v=>v.name===id); if(!x)return; $('fCustName').value=x.name;$('fCustPhone').value=x.phone;$('fCustLoc').value=x.location; $('fCustName').disabled=true; setModalTitle('mCust','Edit Customer'); openModal('mCust'); }
+  if(type==='customer'){ const x=state.customers.find(v=>v.name===id); if(!x)return; $('fCustName').value=x.name;$('fCustPhone').value=x.phone;$('fCustLoc').value=x.location;$('fCustOpening').value=Number(x.openingBalance||0); $('fCustName').disabled=true; setModalTitle('mCust','Edit Customer'); openModal('mCust'); }
   if(type==='supply'){ const x=state.supplies.find(v=>v.id===id); if(!x)return; $('fSupCust').innerHTML=state.customers.map(c=>`<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('');$('fSupImei').innerHTML=state.phones.map(p=>`<option value="${esc(p.imei)}">${esc(p.imei)} - ${esc(p.model)}</option>`).join('');$('fSupCust').value=x.customer;$('fSupImei').value=x.imei;$('fSupTotal').value=x.total;$('fSupPaid').value=x.paid;$('fSupDue').value=x.due;setModalTitle('mSupply','Edit Supply Order');openModal('mSupply'); }
   if(type==='return'){ const x=state.returns.find(v=>(v._id||v.imei+'-'+v.date+'-'+v.type)===id);if(!x)return;$('fRetImei').value=x.imei;$('fRetType').value=x.type;$('fRetCost').value=x.cost;$('fRetReason').value=x.reason;setModalTitle('mReturn','Edit Return / Repair');openModal('mReturn'); }
   if(type==='expense'){ const x=state.expenses.find(v=>(v._id||v.date+'-'+v.amount+'-'+v.desc)===id);if(!x)return;$('fExpCat').value=x.category;$('fExpAmt').value=x.amount;$('fExpDesc').value=x.desc;setModalTitle('mExpense','Edit Expense');openModal('mExpense'); }
@@ -1026,11 +1027,13 @@ $('savePhone').onclick = async () => {
 };
 
 $('saveCustomer').onclick = () => {
-  const c = {name:$('fCustName').value.trim(), phone:$('fCustPhone').value.trim(), location:$('fCustLoc').value.trim()};
+  const opening=Number($('fCustOpening').value||0);
+  if (!Number.isFinite(opening) || opening<0) return alert('Enter a valid opening balance of zero or more.');
+  const c = {name:$('fCustName').value.trim(), phone:$('fCustPhone').value.trim(), location:$('fCustLoc').value.trim(), openingBalance:opening};
   if (!c.name) return alert('Customer name is required.');
   if (!c.phone) return alert('Customer phone number is required.');
-  if (editContext && editContext.type==='customer') { const x=state.customers.find(v=>v.name===editContext.id); if(x){x.phone=c.phone;x.location=c.location;} editContext=null; $('fCustName').disabled=false; logAction(`Edited customer ${c.name}`); } else { state.customers.push(c); logAction(`Added customer ${c.name}`); } render(); closeModal();
-  ['fCustName','fCustPhone'].forEach(id => $(id).value = '');
+  if (editContext && editContext.type==='customer') { const x=state.customers.find(v=>v.name===editContext.id); if(x){x.phone=c.phone;x.location=c.location;x.openingBalance=opening;x.openingPaid=Number(x.openingPaid||0);} editContext=null; $('fCustName').disabled=false; logAction(`Edited customer ${c.name}`); } else { c.openingPaid=0;c.openingPayments=[];state.customers.push(c); logAction(`Added customer ${c.name}`); } render(); closeModal();
+  ['fCustName','fCustPhone'].forEach(id => $(id).value = ''); $('fCustOpening').value='0';
 };
 
 $('saveSupply').onclick = () => {
