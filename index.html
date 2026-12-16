@@ -239,6 +239,7 @@ body.dark #inventory .photo-empty{background:#26364e;color:#b6c2d4}
 body.dark #inventory .table .editBtn{background:#1c2c44;color:#f0dfbd;border-color:#8c7958}
 @media(max-width:560px){#inventory .inventory-summary{gap:8px}#inventory .inventory-summary>.card{padding:12px 10px}#inventory .inventory-summary .label{font-size:9px;letter-spacing:.25px}#inventory .inventory-summary .metric{font-size:20px}#inventory .toolbar{gap:8px}#inventory #invSearch{min-width:0;width:100%}#inventory .toolbar>div{display:flex;width:100%}#inventory .toolbar>div .btn{flex:1;padding:10px 8px;font-size:11px}#inventory .phone-thumb{width:42px;height:42px}}
 
+.dashboard-detail-card{cursor:pointer;transition:transform .15s ease,box-shadow .15s ease;border:1px solid var(--line)}.dashboard-detail-card:hover{transform:translateY(-2px);box-shadow:var(--shadow);border-color:var(--accent-2)}.dashboard-detail-card:focus-visible{outline:2px solid var(--accent-2);outline-offset:3px}.dashboard-breakdown{max-width:900px;width:min(94vw,900px);max-height:85vh;overflow:auto}.dashboard-breakdown table{width:100%;border-collapse:collapse;margin-top:14px;font-size:13px}.dashboard-breakdown th,.dashboard-breakdown td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.dashboard-breakdown th{color:var(--muted);font-size:11px;text-transform:uppercase}.dashboard-breakdown .break-total{font-weight:800;text-align:right;margin-top:14px;font-size:17px}.dashboard-breakdown .break-formula{padding:12px;border-radius:10px;background:var(--bg);margin:10px 0;color:var(--text);font-size:13px}
 </style>
 </head>
 <body>
@@ -290,20 +291,20 @@ body.dark #inventory .table .editBtn{background:#1c2c44;color:#f0dfbd;border-col
   <!-- Dashboard Page -->
   <section id="dashboard" class="page">
     <div class="grid">
-      <div class="card"><div class="label">Phones in stock</div><div class="metric" id="mStock">0</div></div>
-      <div class="card"><div class="label">Phones supplied</div><div class="metric" id="mSupplied">0</div></div>
-      <div class="card"><div class="label">Total supply value</div><div class="metric" id="mSupplyValue">GH₵0</div></div>
-      <div class="card"><div class="label">Outstanding debt</div><div class="metric" id="mDebt">GH₵0</div></div>
-      <div class="card"><div class="label">Customer opening balances</div><div class="metric" id="mCustomerOpeningDebt">GH₵0</div></div>
-      <div class="card"><div class="label">Overdue amount</div><div class="metric" id="mOverdue">GH₵0</div></div>
-      <div class="card owner-only"><div class="label">Repair expenses</div><div class="metric" id="mRepair">GH₵0</div></div>
-      <div class="card owner-only"><div class="label">Misc. expenses</div><div class="metric" id="mMisc">GH₵0</div></div>
+      <div class="card dashboard-detail-card" data-dashboard-metric="stock" role="button" tabindex="0" title="Click to see how this figure is calculated"><div class="label">Phones in stock · View breakdown</div><div class="metric" id="mStock">0</div></div>
+      <div class="card dashboard-detail-card" data-dashboard-metric="supplied" role="button" tabindex="0" title="Click to see how this figure is calculated"><div class="label">Phones supplied · View breakdown</div><div class="metric" id="mSupplied">0</div></div>
+      <div class="card dashboard-detail-card" data-dashboard-metric="supplyValue" role="button" tabindex="0" title="Click to see how this figure is calculated"><div class="label">Total supply value · View breakdown</div><div class="metric" id="mSupplyValue">GH₵0</div></div>
+      <div class="card dashboard-detail-card" data-dashboard-metric="debt" role="button" tabindex="0" title="Click to see how this figure is calculated"><div class="label">Outstanding debt · View breakdown</div><div class="metric" id="mDebt">GH₵0</div></div>
+      <div class="card dashboard-detail-card" data-dashboard-metric="customerOpeningDebt" role="button" tabindex="0" title="Click to see how this figure is calculated"><div class="label">Customer opening balances · View breakdown</div><div class="metric" id="mCustomerOpeningDebt">GH₵0</div></div>
+      <div class="card dashboard-detail-card" data-dashboard-metric="overdue" role="button" tabindex="0" title="Click to see how this figure is calculated"><div class="label">Overdue amount · View breakdown</div><div class="metric" id="mOverdue">GH₵0</div></div>
+      <div class="card owner-only dashboard-detail-card" data-dashboard-metric="repairs" role="button" tabindex="0" title="Click to see how this figure is calculated"><div class="label">Repair expenses · View breakdown</div><div class="metric" id="mRepair">GH₵0</div></div>
+      <div class="card owner-only dashboard-detail-card" data-dashboard-metric="misc" role="button" tabindex="0" title="Click to see how this figure is calculated"><div class="label">Misc. expenses · View breakdown</div><div class="metric" id="mMisc">GH₵0</div></div>
     </div>
     <div class="section"><h2>Today's Summary</h2><div class="grid">
-      <div class="card"><div class="label">Supplies today</div><div class="metric" id="todaySupplies">0</div></div>
-      <div class="card"><div class="label">Payments today</div><div class="metric" id="todayPayments">GH₵0</div></div>
-      <div class="card"><div class="label">Phones added today</div><div class="metric" id="todayPhones">0</div></div>
-      <div class="card"><div class="label">Returns today</div><div class="metric" id="todayReturns">0</div></div>
+      <div class="card dashboard-detail-card" data-dashboard-metric="todaySupplies" role="button" tabindex="0" title="Click to see how this figure is calculated"><div class="label">Supplies today · View breakdown</div><div class="metric" id="todaySupplies">0</div></div>
+      <div class="card dashboard-detail-card" data-dashboard-metric="todayPayments" role="button" tabindex="0" title="Click to see how this figure is calculated"><div class="label">Payments today · View breakdown</div><div class="metric" id="todayPayments">GH₵0</div></div>
+      <div class="card dashboard-detail-card" data-dashboard-metric="todayPhones" role="button" tabindex="0" title="Click to see how this figure is calculated"><div class="label">Phones added today · View breakdown</div><div class="metric" id="todayPhones">0</div></div>
+      <div class="card dashboard-detail-card" data-dashboard-metric="todayReturns" role="button" tabindex="0" title="Click to see how this figure is calculated"><div class="label">Returns today · View breakdown</div><div class="metric" id="todayReturns">0</div></div>
     </div></div>
   </section>
 
@@ -855,6 +856,49 @@ const setModalTitle = (id, text) => { const h=$(id)?.querySelector('h2'); if(h) 
 const resetEditContext = () => { editContext=null; setModalTitle('mPhone','Add New Phone'); setModalTitle('mSupply','New Supply Order'); setModalTitle('mCust','Add Customer'); setModalTitle('mReturn','Log Return or Repair'); setModalTitle('mExpense','Log Misc. Expense'); setModalTitle('mSupplier','Add Supplier'); setModalTitle('mAssoc','Assign Phone to Associate'); setModalTitle('mUser','Create User Account'); };
 const openModal = id => $(id).classList.add('open');
 const closeModal = () => { document.querySelectorAll('.modal').forEach(m => m.classList.remove('open')); resetEditContext(); $('fImei').disabled=false; $('fCustName').disabled=false; $('fUserUsername').disabled=false; clearPhonePhotoSelection(); };
+
+function openDashboardBreakdown(key){
+ const day=today(), rows=[]; let title='Dashboard breakdown',formula='',total=0;
+ const add=(date,record,detail,amount)=>{const n=Number(amount||0);rows.push({date:date||'-',record:record||'-',detail:detail||'-',amount:n});total+=n;};
+ const phoneName=p=>[p.model,p.colour,p.capacity,p.imei?'IMEI '+p.imei:''].filter(Boolean).join(' · ');
+ const countKeys=['stock','supplied','todayPhones','todaySupplies','todayReturns'];
+ if(['stock','supplied','todayPhones'].includes(key)){
+  const list=state.phones.filter(p=>key==='stock'?p.status==='In Stock':key==='supplied'?p.status==='Supplied':p.date===day);
+  title=key==='stock'?'Phones in stock':key==='supplied'?'Phones supplied':'Phones added today';
+  formula=key==='stock'?'Count all phone records with status In Stock.':key==='supplied'?'Count all phone records with status Supplied.':'Count phone records dated today.';
+  list.forEach(p=>add(p.date,phoneName(p),p.status,1));total=list.length;
+ }else if(['supplyValue','debt','overdue','todaySupplies','todayPayments'].includes(key)){
+  let list=state.supplies;
+  if(key==='todaySupplies'||key==='todayPayments')list=list.filter(x=>x.date===day);
+  if(key==='overdue')list=list.filter(x=>Number(x.balance||0)>0&&x.due&&x.due<day);
+  title=({supplyValue:'Total supply value',debt:'Outstanding debt',overdue:'Overdue amount',todaySupplies:'Supplies today',todayPayments:'Payments received today'})[key];
+  formula=({supplyValue:'Add the total selling price from every supply record.',debt:'Add all supply totals, then subtract all payments received. Each row shows the record-level balance.',overdue:'Add balances greater than zero where the due date is earlier than today.',todaySupplies:'Count supply records dated today.',todayPayments:'Add payments recorded on supplies dated today.'})[key];
+  list.forEach(x=>{const rec=(x.customer||'Customer')+' · '+(x.imei||x.id||'Supply');if(key==='supplyValue')add(x.date,rec,'Supply total',x.total);else if(key==='debt')add(x.date,rec,'Total '+money(x.total)+' minus paid '+money(x.paid),Math.max(0,Number(x.total||0)-Number(x.paid||0)));else if(key==='overdue')add(x.date,rec,'Due '+(x.due||'-')+' · outstanding balance',x.balance);else if(key==='todaySupplies')add(x.date,rec,'One supply record',1);else add(x.date,rec,'Payment received',x.paid);});
+  if(key==='debt')total=Math.max(0,state.supplies.reduce((a,x)=>a+Number(x.total||0),0)-state.supplies.reduce((a,x)=>a+Number(x.paid||0),0));
+  if(key==='overdue')total=list.reduce((a,x)=>a+Number(x.balance||0),0);
+  if(key==='todaySupplies')total=list.length;
+ }else if(key==='customerOpeningDebt'){
+  title='Customer opening balances';formula='For each customer, subtract opening-balance payments from the opening balance (minimum zero), then add the remaining balances.';
+  state.customers.forEach(c=>{const due=Math.max(0,Number(c.openingBalance||0)-Number(c.openingPaid||0));if(due>0)add('-',c.name,'Opening '+money(c.openingBalance)+' minus paid '+money(c.openingPaid),due);});
+ }else if(key==='repairs'){
+  title='Repair expenses';formula='Add the repair cost entered on each return/repair record.';
+  state.returns.filter(x=>Number(x.cost||0)!==0).forEach(x=>add(x.date,(x.customer||'Return')+' · '+(x.imei||''),x.reason||x.outcome||'Return / repair',x.cost));
+ }else if(key==='misc'){
+  title='Miscellaneous expenses';formula='Add the amount on every expense record.';
+  state.expenses.forEach(x=>add(x.date,x.category||'Expense',x.description||x.details||'Expense entry',x.amount));
+ }else if(key==='todayReturns'){
+  title='Returns today';formula='Count return records dated today.';
+  const list=state.returns.filter(x=>x.date===day);list.forEach(x=>add(x.date,(x.customer||'Return')+' · '+(x.imei||''),x.reason||x.outcome||'Return record',1));total=list.length;
+ }
+ const isCount=countKeys.includes(key);
+ const body=rows.length?rows.map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+esc(x.record)+'</td><td>'+esc(x.detail)+'</td><td style="text-align:right">'+(isCount?String(x.amount):money(x.amount))+'</td></tr>').join(''):'<tr><td colspan="4" class="empty">No records contribute to this figure.</td></tr>';
+ let modal=$('dashboardBreakdownModal');
+ if(!modal){modal=document.createElement('div');modal.id='dashboardBreakdownModal';modal.className='modal';modal.innerHTML='<div class="modalbox dashboard-breakdown"><h2 id="dashboardBreakdownTitle"></h2><div class="break-formula" id="dashboardBreakdownFormula"></div><div class="tablewrap"><table><thead><tr><th>Date</th><th>Record</th><th>Details / calculation</th><th style="text-align:right">Amount / count</th></tr></thead><tbody id="dashboardBreakdownRows"></tbody></table></div><div class="break-total" id="dashboardBreakdownTotal"></div><div class="actions"><button class="btn secondary" id="closeDashboardBreakdown">Close</button></div></div>';document.body.appendChild(modal);modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.remove('open');});$('closeDashboardBreakdown').onclick=()=>modal.classList.remove('open');}
+ $('dashboardBreakdownTitle').textContent=title;$('dashboardBreakdownFormula').textContent=formula;$('dashboardBreakdownRows').innerHTML=body;$('dashboardBreakdownTotal').textContent=(isCount?'Total count: ':'Total: ')+(isCount?String(total):money(total));modal.classList.add('open');
+}
+document.addEventListener('click',e=>{const card=e.target instanceof Element?e.target.closest('.dashboard-detail-card'):null;if(card)openDashboardBreakdown(card.dataset.dashboardMetric);});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target instanceof Element&&e.target.classList.contains('dashboard-detail-card')){e.preventDefault();openDashboardBreakdown(e.target.dataset.dashboardMetric);}});
+
 document.querySelectorAll('.modalClose').forEach(b => b.onclick = closeModal);
 document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) closeModal(); }));
 
