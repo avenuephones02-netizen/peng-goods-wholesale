@@ -1140,7 +1140,7 @@ $('saveAssoc').onclick = () => {
 };
 
 /* PGW daily and weekly PDF activity report */
-function downloadActivityPdf() {
+async function downloadActivityPdf() {
   const { jsPDF } = window.jspdf || {};
   if (!jsPDF) {
     alert('PDF report tools could not load. Please refresh PGW and try again.');
@@ -1169,11 +1169,25 @@ function downloadActivityPdf() {
   const totalReturns = returns.reduce((n,r)=>n+Number(r.cost||0),0);
   const totalExpenses = expenses.reduce((n,e)=>n+Number(e.amount||0),0);
   const doc = new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+  // Embed a Unicode font so the Ghana cedi sign (₵) renders correctly in the PDF.
+  let pdfFont = 'helvetica';
+  try {
+    const fontResponse = await fetch('https://raw.githubusercontent.com/google/fonts/main/ofl/notosans/NotoSans%5Bwdth%2Cwght%5D.ttf');
+    if (!fontResponse.ok) throw new Error('Unicode font unavailable');
+    const fontBytes = new Uint8Array(await fontResponse.arrayBuffer());
+    let fontBinary = '';
+    for (let i = 0; i < fontBytes.length; i++) fontBinary += String.fromCharCode(fontBytes[i]);
+    doc.addFileToVFS('PGWNotoSans.ttf', btoa(fontBinary));
+    doc.addFont('PGWNotoSans.ttf', 'PGWNotoSans', 'normal');
+    pdfFont = 'PGWNotoSans';
+  } catch (fontError) {
+    console.warn('PGW PDF Unicode font could not be loaded; using the default PDF font.', fontError);
+  }
   const title = period === 'daily' ? 'DAILY BUSINESS REPORT' : 'WEEKLY BUSINESS REPORT';
-  doc.setFont('helvetica','bold'); doc.setFontSize(18); doc.setTextColor(12,29,58);
+  doc.setFont(pdfFont,'bold'); doc.setFontSize(18); doc.setTextColor(12,29,58);
   doc.text('PENG GOODS WHOLESALE',14,15);
   doc.setFontSize(12); doc.text(title,14,23);
-  doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(80,88,102);
+  doc.setFont(pdfFont,'normal'); doc.setFontSize(9); doc.setTextColor(80,88,102);
   doc.text('Period: ' + startDate + (endDate !== startDate ? ' to ' + endDate : ''),14,29);
   doc.text('Generated: ' + new Date().toLocaleString(),14,34);
   const summary = [
@@ -1182,12 +1196,12 @@ function downloadActivityPdf() {
     ['Returns / Repair Cost',money(totalReturns),'Other Expenses',money(totalExpenses)],
     ['Phones Added',String(phones.length),'Associate Assignments',String(associates.length)]
   ];
-  doc.autoTable({startY:39,head:[['ACTIVITY SUMMARY','COUNT / AMOUNT','ACTIVITY SUMMARY','COUNT / AMOUNT']],body:summary,theme:'grid',styles:{fontSize:8,cellPadding:2},headStyles:{fillColor:[12,29,58]}});
+  doc.autoTable({startY:39,head:[['ACTIVITY SUMMARY','COUNT / AMOUNT','ACTIVITY SUMMARY','COUNT / AMOUNT']],body:summary,theme:'grid',styles:{font:pdfFont,fontSize:8,cellPadding:2},headStyles:{font:pdfFont,fillColor:[12,29,58]}});
   let y=doc.lastAutoTable.finalY+7;
   const section=(heading,head,body,empty) => {
     if(y>175){doc.addPage();y=15;}
-    doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(12,29,58);doc.text(heading,14,y);y+=3;
-    doc.autoTable({startY:y,head:[head],body:body.length?body:[[empty]],theme:'grid',styles:{fontSize:7,cellPadding:2,overflow:'linebreak'},headStyles:{fillColor:[12,29,58]},margin:{left:14,right:14},didDrawPage:()=>{}});
+    doc.setFont(pdfFont,'bold');doc.setFontSize(11);doc.setTextColor(12,29,58);doc.text(heading,14,y);y+=3;
+    doc.autoTable({startY:y,head:[head],body:body.length?body:[[empty]],theme:'grid',styles:{font:pdfFont,fontSize:7,cellPadding:2,overflow:'linebreak'},headStyles:{font:pdfFont,fillColor:[12,29,58]},margin:{left:14,right:14},didDrawPage:()=>{}});
     y=doc.lastAutoTable.finalY+7;
   };
   section('SUPPLIES / SALES',['Date','Customer','Phone Model','Colour','Capacity','IMEI','Selling Price','Paid','Balance'],
@@ -1208,7 +1222,7 @@ function downloadActivityPdf() {
   }).map(l=>[l.timestamp||'',l.text||'']);
   section('OTHER RECORDED ACTIVITIES',['Time','Activity'],logRows,'No other logged activities in this period.');
   const pages=doc.getNumberOfPages();
-  for(let page=1;page<=pages;page++){doc.setPage(page);doc.setFontSize(8);doc.setTextColor(120);doc.text('Peng Goods Wholesale  •  Page '+page+' of '+pages,doc.internal.pageSize.getWidth()-14,doc.internal.pageSize.getHeight()-7,{align:'right'});}
+  for(let page=1;page<=pages;page++){doc.setPage(page);doc.setFont(pdfFont,'normal');doc.setFontSize(8);doc.setTextColor(120);doc.text('Peng Goods Wholesale  •  Page '+page+' of '+pages,doc.internal.pageSize.getWidth()-14,doc.internal.pageSize.getHeight()-7,{align:'right'});}
   doc.save('PGW_'+(period==='daily'?'Daily':'Weekly')+'_Report_'+startDate+(endDate!==startDate?'_to_'+endDate:'')+'.pdf');
 }
 $('reportDate').value = today();
