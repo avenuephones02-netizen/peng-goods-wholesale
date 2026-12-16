@@ -804,34 +804,34 @@ function render(filter={}) {
     const overdue = balance > 0 && s.due && s.due < today();
     return `<tr><td>${esc(s.id)}</td><td>${esc(s.customer)}</td><td>${esc(s.date)}</td><td>${esc(s.due || '-')}</td>
       <td>${esc(s.imei)}</td><td>${money(s.total)}</td><td>${money(s.paid)}</td><td>${money(balance)}</td>
-      <td><span class="pill ${balance<=0?'green':overdue?'red':'yellow'}">${balance<=0?'Fully Paid':overdue?'Overdue':'Partially Paid'}</span></td><td><button class="btn secondary editBtn" data-type="supply" data-id="${esc(s.id)}">Edit</button></td></tr>`;
+      <td><span class="pill ${balance<=0?'green':overdue?'red':'yellow'}">${balance<=0?'Fully Paid':overdue?'Overdue':'Partially Paid'}</span></td><td><button class="btn secondary editBtn" data-type="supply" data-id="${esc(s.id)}">Edit</button></td><td><button class="btn delete-btn deleteBtn" data-type="supply" data-index="${state.supplies.indexOf(s)}">Delete</button></td></tr>`;
   }).join('') || '<tr><td colspan="10" class="empty">No matching supply orders.</td></tr>';
 
   const customers = state.customers.filter(c => !custQ || [c.name,c.phone,c.location].some(v => q(v).includes(custQ)));
   $('custBody').innerHTML = customers.map(c => {
     const orders = state.supplies.filter(s => s.customer === c.name);
     const debt = orders.reduce((a,s) => a + Math.max(0, Number(s.total||0)-Number(s.paid||0)), 0);
-    return `<tr><td>${esc(c.name)}</td><td>${esc(c.phone)}</td><td>${esc(c.location)}</td><td>${orders.length}</td><td>${money(debt)}</td><td><button class="btn secondary editBtn" data-type="customer" data-id="${esc(c.name)}">Edit</button></td></tr>`;
+    return `<tr><td>${esc(c.name)}</td><td>${esc(c.phone)}</td><td>${esc(c.location)}</td><td>${orders.length}</td><td>${money(debt)}</td><td><button class="btn secondary editBtn" data-type="customer" data-id="${esc(c.name)}">Edit</button></td><td><button class="btn delete-btn deleteBtn" data-type="customer" data-index="${state.customers.indexOf(c)}">Delete</button></td></tr>`;
   }).join('') || '<tr><td colspan="6" class="empty">No matching customers.</td></tr>';
 
   const returns = state.returns.filter(r => !retQ || [r.imei,r.type,r.reason,r.date].some(v => q(v).includes(retQ)));
   $('returnBody').innerHTML = returns.map(r => `<tr><td>${esc(r.date)}</td><td>${esc(r.imei)}</td>
-    <td><span class="pill ${r.type==='Return'?'red':'yellow'}">${esc(r.type)}</span></td><td>${money(r.cost)}</td><td>${esc(r.reason)}</td><td><button class="btn secondary editBtn" data-type="return" data-id="${esc(r._id || r.imei+'-'+r.date+'-'+r.type)}">Edit</button></td></tr>`
+    <td><span class="pill ${r.type==='Return'?'red':'yellow'}">${esc(r.type)}</span></td><td>${money(r.cost)}</td><td>${esc(r.reason)}</td><td><button class="btn secondary editBtn" data-type="return" data-id="${esc(r._id || r.imei+'-'+r.date+'-'+r.type)}">Edit</button></td><td><button class="btn delete-btn deleteBtn" data-type="return" data-index="${state.returns.indexOf(r)}">Delete</button></td></tr>`
   ).join('') || '<tr><td colspan="6" class="empty">No matching returns.</td></tr>';
 
   const suppliers = state.suppliers.filter(s => !supplierQ || [s.name,s.person,s.phone,s.notes].some(v => q(v).includes(supplierQ)));
-  $('supplierBody').innerHTML = suppliers.map(s => `<tr><td>${esc(s.name)}</td><td>${esc(s.person)}</td><td>${esc(s.phone)}</td><td>${esc(s.notes || '-')}</td><td><button class="btn secondary editBtn" data-type="supplier" data-id="${esc(s._id || s.name)}">Edit</button></td></tr>`
+  $('supplierBody').innerHTML = suppliers.map(s => `<tr><td>${esc(s.name)}</td><td>${esc(s.person)}</td><td>${esc(s.phone)}</td><td>${esc(s.notes || '-')}</td><td><button class="btn secondary editBtn" data-type="supplier" data-id="${esc(s._id || s.name)}">Edit</button></td><td><button class="btn delete-btn deleteBtn" data-type="supplier" data-index="${state.suppliers.indexOf(s)}">Delete</button></td></tr>`
   ).join('') || '<tr><td colspan="5" class="empty">No matching suppliers.</td></tr>';
 
   const expenses = state.expenses.filter(e => !expQ || [e.category,e.desc,e.date,e.amount].some(v => q(v).includes(expQ)));
-  $('expenseBody').innerHTML = expenses.map(e => `<tr><td>${esc(e.date)}</td><td>${esc(e.category)}</td><td>${esc(e.desc)}</td><td>${money(e.amount)}</td><td><button class="btn secondary editBtn" data-type="expense" data-id="${esc(e._id || e.date+'-'+e.amount+'-'+e.desc)}">Edit</button></td></tr>`
+  $('expenseBody').innerHTML = expenses.map(e => `<tr><td>${esc(e.date)}</td><td>${esc(e.category)}</td><td>${esc(e.desc)}</td><td>${money(e.amount)}</td><td><button class="btn secondary editBtn" data-type="expense" data-id="${esc(e._id || e.date+'-'+e.amount+'-'+e.desc)}">Edit</button></td><td><button class="btn delete-btn deleteBtn" data-type="expense" data-index="${state.expenses.indexOf(e)}">Delete</button></td></tr>`
   ).join('') || '<tr><td colspan="5" class="empty">No matching expenses.</td></tr>';
 
   const associates = state.associates.filter(a => !assocQ || [a.name,a.imei,a.model,a.status].some(v => q(v).includes(assocQ)));
-  $('assocBody').innerHTML = associates.map(a => `<tr><td>${esc(a.date)}</td><td>${esc(a.name)}</td><td>${esc(a.imei)}</td><td>${esc(a.model)}</td><td><span class="pill yellow">${esc(a.status)}</span></td><td><button class="btn secondary editBtn" data-type="associate" data-id="${esc(a._id || a.imei+'-'+a.date)}">Edit</button></td></tr>`
+  $('assocBody').innerHTML = associates.map(a => `<tr><td>${esc(a.date)}</td><td>${esc(a.name)}</td><td>${esc(a.imei)}</td><td>${esc(a.model)}</td><td><span class="pill yellow">${esc(a.status)}</span></td><td><button class="btn secondary editBtn" data-type="associate" data-id="${esc(a._id || a.imei+'-'+a.date)}">Edit</button></td><td><button class="btn delete-btn deleteBtn" data-type="associate" data-index="${state.associates.indexOf(a)}">Delete</button></td></tr>`
   ).join('') || '<tr><td colspan="6" class="empty">No matching assignments.</td></tr>';
 
-  $('userBody').innerHTML = state.users.map(u => `<tr><td>${esc(u.username)}</td><td><span class="pill ${u.role==='owner'?'green':'yellow'}">${esc(u.role.toUpperCase())}</span></td><td>Active</td><td><button class="btn secondary editBtn" data-type="user" data-id="${esc(u.username)}">Edit</button></td></tr>`).join('');
+  $('userBody').innerHTML = state.users.map(u => `<tr><td>${esc(u.username)}</td><td><span class="pill ${u.role==='owner'?'green':'yellow'}">${esc(u.role.toUpperCase())}</span></td><td>Active</td><td><button class="btn secondary editBtn" data-type="user" data-id="${esc(u.username)}">Edit</button></td><td><button class="btn delete-btn deleteBtn" data-type="user" data-index="${state.users.indexOf(u)}">Delete</button></td></tr>`).join('');
   $('activityBody').innerHTML = state.logs.map(l => `<tr><td style="width:180px">${esc(l.timestamp)}</td><td>${esc(l.text)}</td></tr>`).join('')
     || '<tr><td colspan="2" class="empty">No events logged.</td></tr>';
 }
