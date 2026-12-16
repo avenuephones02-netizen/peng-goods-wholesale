@@ -880,13 +880,14 @@ $('openAddAssoc').onclick = () => { resetEditContext();
 
 /* Return a supplied phone to stock without deleting its original supply history. */
 document.addEventListener('click', e => {
-  const button = e.target.closest('.returnStockBtn');
+  const button = e.target instanceof Element ? e.target.closest('.returnStockBtn') : null;
   if (!button) return;
-  const supply = state.supplies.find(item => item.id === button.dataset.id);
-  if (!supply || supply.returnedToStock) return;
-  const phone = state.phones.find(p => p.imei === supply.imei);
+  const supply = (state.supplies || []).find(item => String(item.id) === String(button.dataset.id));
+  if (!supply) return alert('PGW could not match this supply record. Please refresh and try again.');
+  if (supply.returnedToStock) return alert('This supply has already been returned to stock.');
+  const phone = (state.phones || []).find(p => String(p.imei).trim() === String(supply.imei).trim());
   if (!phone) return alert('The original phone record could not be found. No changes were made.');
-  if (phone.status !== 'Supplied') return alert('This phone is not currently marked as supplied.');
+  if (phone.status !== 'Supplied') return alert('Phone status is currently "' + phone.status + '". It must be Supplied before it can be returned.');
   if (!confirm('Return IMEI ' + supply.imei + ' from ' + supply.customer + ' to available stock? The original supply record will remain in your history.')) return;
   phone.status = 'In Stock';
   supply.returnedToStock = true;
