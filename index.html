@@ -795,7 +795,7 @@ function render(filter={}) {
     <td>${esc(p.imei)}</td><td>${esc(p.model)}</td><td>${esc(p.colour)}</td><td>${esc(p.capacity)}</td>
     <td>${esc(p.condition)}</td>${owner ? `<td>${money(p.cost)}</td>` : ''}
     <td><span class="pill ${statusClass(p.status)}">${esc(p.status)}</span></td><td><button class="btn secondary editBtn" data-type="phone" data-id="${esc(p.imei)}">Edit</button></td>
-  </tr>`).join('') || `<tr><td colspan="${owner ? 9 : 8}" class="empty">No matching phones.</td></tr>`;
+  <td><button class="btn delete-btn deleteBtn" data-type="phone" data-index="${state.phones.indexOf(p)}">Delete</button></td></tr>`).join('') || `<tr><td colspan="${owner ? 10 : 9}" class="empty">No matching phones.</td></tr>`;
   if (CLOUD_ENABLED) refreshPhonePhotoThumbs();
 
   const supplies = state.supplies.filter(s => !supQ || [s.id,s.customer,s.imei,s.date,s.due].some(v => q(v).includes(supQ)));
@@ -875,6 +875,42 @@ $('openAddAssoc').onclick = () => { resetEditContext();
   $('fAssocImei').innerHTML = state.phones.filter(p => p.status === 'In Stock').map(p => `<option value="${esc(p.imei)}">${esc(p.imei)} - ${esc(p.model)}</option>`).join('') || '<option value="">(No stock)</option>';
   openModal('mAssoc');
 };
+
+
+/* PGW record deletion controls — owner only, with relationship safeguards. */
+document.addEventListener('click', e => {
+  const button = e.target.closest('.deleteBtn');
+  if (!button || button.dataset.index === undefined) return;
+  if (state.currentUser?.role !== 'owner') return alert('Only the owner can delete records.');
+  const type = button.dataset.type;
+  const collections = { phone: state.phones, supply: state.supplies, customer: state.customers, return: state.returns, supplier: state.suppliers, expense: state.expenses, associate: state.associates, user: state.users };
+  const list = collections[type];
+  const index = Number(button.dataset.index);
+  if (!list || !Number.isInteger(index) || index < 0 || index >= list.length) return;
+  const item = list[index];
+  const label = {phone:'phone',supply:'supply order',customer:'customer',return:'return / repair',supplier:'supplier',expense:'expense',associate:'associate assignment',user:'user account'}[type] || 'record';
+  if (type === 'phone' && (state.supplies.some(x => x.imei === item.imei) || state.associates.some(x => x.imei === item.imei))) {
+    return alert('This phone is linked to a supply order or associate assignment. Keep it to protect your business history.');
+  }
+  if (type === 'customer' && state.supplies.some(x => x.customer === item.name)) {
+    return alert('This customer has supply records. Keep the customer record to protect your supply history.');
+  }
+  if (type === 'user' && item.role === 'owner' && state.users.filter(x => x.role === 'owner').length <= 1) {
+    return alert('The last owner account cannot be deleted.');
+  }
+  if (!confirm('Delete this ' + label + '? This action cannot be undone.')) return;
+  if (type === 'supply') {
+    const phone = state.phones.find(x => x.imei === item.imei);
+    if (phone && !state.supplies.some((x, i) => i !== index && x.imei === item.imei)) phone.status = 'In Stock';
+  }
+  if (type === 'associate') {
+    const phone = state.phones.find(x => x.imei === item.imei);
+    if (phone && phone.status === 'With Associate') phone.status = 'In Stock';
+  }
+  list.splice(index, 1);
+  logAction('Deleted ' + label + (item.imei ? ' IMEI ' + item.imei : item.name ? ' ' + item.name : ''));
+  render();
+});
 
 document.addEventListener('click', e => {
   const b=e.target.closest('.editBtn'); if(!b) return;
